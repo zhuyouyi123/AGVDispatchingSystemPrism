@@ -1,0 +1,570 @@
+【时间】:2026-11-29 12:29:29,223
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,313
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isenable;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,362
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,422
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,469
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,522
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,564
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,621
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,692
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,765
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,813
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,871
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,911
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:29,971
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:30,016
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:30,072
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:30,130
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:30,440
+【日志级别】:DEBUG
+【线程ID】:10
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:30,510
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:31,577
+【日志级别】:DEBUG
+【线程ID】:10
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:31,642
+【日志级别】:DEBUG
+【线程ID】:10
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,032
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isenable;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,100
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,214
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,300
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,411
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isenable;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,477
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,601
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isenable;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,678
+【日志级别】:DEBUG
+【线程ID】:11
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,749
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,858
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isenable;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:32,925
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:33,005
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:33,992
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:34,050
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:35,047
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:35,091
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:35,150
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:35,190
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:35,231
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:35,273
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:35,314
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:36,285
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:36,329
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:37,371
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:37,412
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:37,454
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:37,494
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:37,533
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:37,571
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:37,615
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:38,547
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:38,590
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:39,642
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:39,686
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:39,731
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:39,773
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:39,814
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:39,853
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:39,897
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:40,784
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:40,826
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:41,885
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:41,928
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:41,972
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:42,017
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:42,059
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:42,100
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:42,145
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:42,985
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:43,028
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:44,087
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:44,134
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:44,189
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:44,227
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:44,271
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:44,311
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:44,348
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:45,191
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:45,237
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:46,292
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:46,332
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:46,405
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:46,447
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:46,492
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:46,534
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:46,574
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:47,375
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:47,417
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:48,471
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:48,517
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:48,630
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:48,673
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:48,717
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:48,764
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:48,805
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:49,568
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:49,608
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:50,658
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:50,706
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:50,855
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:50,904
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:50,953
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:51,001
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:51,048
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:51,754
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:51,805
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:52,877
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.isheartbeat;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:52,931
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => x.islight;msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:53,111
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.tasktype == 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:53,158
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => (x.automatictype > 0);msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:53,207
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((((x.agvdevid == 0) AndAlso x.isissued) AndAlso (x.tasktype != 1)) AndAlso (x.tasktype != 2));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:53,263
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:Query:查询-x => ((x.tasktype != 0) AndAlso (x.isissued == False));msg:用户 'sa' 登录失败。
+
+【时间】:2026-11-29 12:29:53,313
+【日志级别】:DEBUG
+【线程ID】:3
+【日志内容】:方法FirstOrDefault:查询-x => ((x.addresstype == 1) AndAlso x.isenable);msg:用户 'sa' 登录失败。
+

@@ -1,0 +1,194 @@
+<UserControl
+    x:Class="AGVDispatchingSystemPrism.Views.PopUpDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:AGVDispatchingSystemPrism.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:AGVDispatchingSystemPrism.Views"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:prism="http://prismlibrary.com/"
+    Width="550"
+    Height="250"
+    prism:ViewModelLocator.AutoWireViewModel="True"
+    Background="{x:Null}"
+    FontFamily="Microsoft YaHei"
+    mc:Ignorable="d">
+
+    <!--#region 全局样式资源-->
+
+    <UserControl.Resources>
+        <!--  取消按钮样式  -->
+        <Style x:Key="CustomCancelButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="btnBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8">
+                            <!--  ContentPresenter自动继承按钮的Foreground  -->
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="#334155" />
+                                <Setter TargetName="btnBorder" Property="BorderBrush" Value="#475569" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="#475569" />
+                                <Setter TargetName="btnBorder" Property="BorderBrush" Value="#64748B" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="btnBorder" Property="Background" Value="#2D3748" />
+                                <!--  直接设置按钮的Foreground，而非Border的  -->
+                                <Setter Property="Foreground" Value="#94A3B8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  确认按钮样式  -->
+        <Style x:Key="CustomConfirmButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF569DE5" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#FF569DE5" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="btnBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="#F87171" />
+                                <Setter TargetName="btnBorder" Property="BorderBrush" Value="#FCA5A5" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="#DC2626" />
+                                <Setter TargetName="btnBorder" Property="BorderBrush" Value="#EF4444" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="btnBorder" Property="Background" Value="#4B5563" />
+                                <!--  直接设置按钮的Foreground，而非Border的  -->
+                                <Setter Property="Foreground" Value="#94A3B8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  文本样式  -->
+        <Style x:Key="TitleTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei" />
+        </Style>
+
+        <Style x:Key="ContentTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17.5" />
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="Width" Value="450" />
+        </Style>
+    </UserControl.Resources>
+
+    <!--#endregion-->
+
+    <!--#region Prism弹窗窗口样式-->
+
+    <prism:Dialog.WindowStyle>
+        <Style TargetType="Window">
+            <Setter Property="Width" Value="550" />
+            <Setter Property="Height" Value="250" />
+            <Setter Property="Background" Value="{x:Null}" />
+            <Setter Property="WindowStyle" Value="None" />
+            <Setter Property="ResizeMode" Value="NoResize" />
+            <Setter Property="AllowsTransparency" Value="True" />
+            <Setter Property="ShowInTaskbar" Value="False" />
+        </Style>
+    </prism:Dialog.WindowStyle>
+
+    <!--#endregion-->
+
+    <!--#region 窗体布局-->
+
+    <Grid>
+
+        <Grid.Background>
+            <ImageBrush ImageSource="../../Assets/Images/20240930/编组.png" />
+        </Grid.Background>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="80" />
+        </Grid.RowDefinitions>
+
+        <!--  标题区域  -->
+        <StackPanel
+            Grid.Row="0"
+            Margin="30,25,30,15"
+            VerticalAlignment="Center"
+            MouseDown="TitlePanel_MouseDown">
+            <TextBlock Style="{StaticResource TitleTextStyle}" Text="{Binding Title}" />
+        </StackPanel>
+
+        <!--  提示内容区域  -->
+        <StackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource ContentTextStyle}" Text="{Binding PromptText}" />
+        </StackPanel>
+
+        <!--  按钮区域  -->
+        <StackPanel
+            Grid.Row="2"
+            Margin="0,0,0,15"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Orientation="Horizontal">
+            <Button
+                Width="120"
+                Height="40"
+                Margin="0,0,25,0"
+                Command="{Binding btn1Command}"
+                Content="取消"
+                Style="{StaticResource CustomCancelButtonStyle}" />
+            <Button
+                Width="120"
+                Height="40"
+                Command="{Binding btn2Command}"
+                Content="确认"
+                Style="{StaticResource CustomConfirmButtonStyle}" />
+        </StackPanel>
+
+    </Grid>
+
+    <!--#endregion-->
+
+</UserControl>

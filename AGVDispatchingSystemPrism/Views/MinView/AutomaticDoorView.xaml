@@ -1,0 +1,47 @@
+<UserControl x:Class="AGVDispatchingSystemPrism.Views.AutomaticDoorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:AGVDispatchingSystemPrism.Views" 
+             xmlns:common="clr-namespace:AGVDispatchingSystemPrism.Common"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800" Height="{Binding Height}" Width="{Binding Width}" MouseLeftButtonDown="UserControl_MouseLeftButtonDown">
+    <!--<Grid x:Name="grid_top" Opacity="0.9" Background="Green">-->
+    <Grid x:Name="grid_top" Opacity="0.9" >
+        <Grid.Resources>
+            <common:Converter_AutomaticDoorViewBackground x:Key="Converter_AutomaticDoorViewBackground"/>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid.Background>
+            <MultiBinding Converter="{StaticResource Converter_AutomaticDoorViewBackground}" FallbackValue="Red" >
+                <Binding Path="Disconnected" />
+                <Binding Path="Connected" />
+            </MultiBinding>
+        </Grid.Background>        
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>            
+            <Viewbox Grid.Column="0" Stretch="Uniform" Margin="0" HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch">
+                <TextBlock Text="{Binding Path=DeviceID,FallbackValue='10'}" 
+                HorizontalAlignment="Left" Margin="0" VerticalAlignment="Top" Foreground="Blue" FontWeight="Bold"/>
+            </Viewbox>
+        </Grid>
+        <Grid Grid.Row="1">
+            <TextBlock Text="{Binding Path=DeviceName}" HorizontalAlignment="Center" Margin="0" VerticalAlignment="Center" Foreground="Blue" FontWeight="Bold" FontSize="15"/>
+        </Grid>
+        <Grid.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="开门" Command="{Binding OpenCommand}" FontSize="15" />
+                <MenuItem Header="关门" Command="{Binding CloseCommand}" FontSize="15" />
+            </ContextMenu>
+        </Grid.ContextMenu>
+    </Grid>
+</UserControl>

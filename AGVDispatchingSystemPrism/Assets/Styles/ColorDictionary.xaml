@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:AGVDispatchingSystemPrism.Assets.Styles"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    
+    <Brush x:Key="iconbrush">#103E88</Brush>
+    <Brush x:Key="backbrush">White</Brush>
+    <Brush x:Key="mapbrush">#F5F5F5</Brush>
+    <Brush x:Key="stylebrush">#22FFFF</Brush>
+    
+    <sys:Double  x:Key="sinZe1">14</sys:Double>
+    <sys:Double  x:Key="sinZe2">20</sys:Double>
+    <sys:Double  x:Key="sinZe3">25</sys:Double>
+
+
+    <Color x:Key="iconcolor">#103E88</Color>
+    <Color x:Key="backcolor">White</Color>
+    <Color x:Key="mapcolor">#F5F5F5</Color>
+    
+    
+    
+</ResourceDictionary>

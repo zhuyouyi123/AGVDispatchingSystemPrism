@@ -1,0 +1,84 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:AGVDispatchingSystemPrism.Assets.Styles">
+
+    <Style TargetType="Label" x:Key="labelStyle">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Label">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Vertical">
+                        <Label Content="{Binding Content,RelativeSource={RelativeSource AncestorType=Label,Mode=FindAncestor}}" 
+                                   FontSize="10" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold" 
+                                       Background="{Binding Background,RelativeSource={RelativeSource AncestorType=Label,Mode=FindAncestor}}" Width="60"
+                               VerticalContentAlignment="Center" HorizontalContentAlignment="Center"></Label>
+                        <TextBlock  FontFamily="../Fonts/#iconfont" Text="&#xe613;" FontSize="20" Height="18" TextAlignment="Center" Foreground="Black">
+                        </TextBlock>
+                        <Ellipse x:Name="Ellipse" Height="15" Width="20" Fill="#32CD32">
+                        </Ellipse>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+
+
+    <Style TargetType="Label" x:Key="TopCPStyle">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Label">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Vertical">
+                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="/Assets/Images/h_10.png" Stretch="Fill" Width="20" Height="20"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="Label" x:Key="RightCPStyle">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Label">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Vertical">
+                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="/Assets/Images/h_10r.png" Stretch="Fill" Width="20" Height="20"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Label" x:Key="LeftCPStyle">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Label">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Vertical">
+                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="/Assets/Images/h_10l.png" Stretch="Fill" Width="20" Height="20"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Label" x:Key="APStyle">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Label">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Vertical">
+                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="/Assets/Images/20240930/物料.png" Stretch="Fill" Width="16" Height="16"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="Label" x:Key="LMStyle">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Label">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Vertical">
+                        <Ellipse x:Name="Ellipse" Height="10" Width="10" Fill="#39ED7B" Opacity="1">
+                        </Ellipse>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

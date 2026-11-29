@@ -1,0 +1,117 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\EntityFramework.6.4.4\build\EntityFramework.props" Condition="Exists('..\packages\EntityFramework.6.4.4\build\EntityFramework.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{CA48518C-B72C-4E5B-9662-34B179C06C94}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>AGVDispatchingSystemEFModel</RootNamespace>
+    <AssemblyName>AGVDispatchingSystemEFModel</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+    <TargetFrameworkProfile />
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.4.4\lib\net45\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.4.4\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
+    <Reference Include="log4net, Version=2.0.15.0, Culture=neutral, PublicKeyToken=669e0ddf0bb1aa2a, processorArchitecture=MSIL">
+      <HintPath>..\packages\log4net.2.0.15\lib\net45\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="OmronFinsTCP.Net, Version=3.3.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\POmronFinsTCP.Net.3.3.0\lib\net45\OmronFinsTCP.Net.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Base\AGVLocateStateEnum.cs" />
+    <Compile Include="Base\Enums.cs" />
+    <Compile Include="EFModel\Agv\AgvAlarmInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvAlarmRecordInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvAreaTypeInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvAutomaticDoorInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvChargeInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvLocationInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvMapTypeInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvQueueInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvRestInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvStationInfo.cs" />
+    <Compile Include="EFModel\Agv\AgvStationNetInfo.cs" />
+    <Compile Include="EFModel\EFCoreContext.cs" />
+    <Compile Include="EFModel\Hardware\HardwarePLCInfo.cs" />
+    <Compile Include="EFModel\Hardware\HardwarePointInfo.cs" />
+    <Compile Include="EFModel\Service\EFServiceBase.cs" />
+    <Compile Include="EFModel\Sys\SysMaterialInfo.cs" />
+    <Compile Include="EFModel\Sys\SysAddressInfo.cs" />
+    <Compile Include="EFModel\Sys\SysConfigurationInfo.cs" />
+    <Compile Include="EFModel\Sys\SysRollInfo.cs" />
+    <Compile Include="EFModel\Sys\SysUserInfo.cs" />
+    <Compile Include="EFModel\Task\TaskMaterialInfo.cs" />
+    <Compile Include="EFModel\Task\TaskHisInfo.cs" />
+    <Compile Include="EFModel\Task\TaskActionDetailInfo.cs" />
+    <Compile Include="EFModel\Task\TaskInfo.cs" />
+    <Compile Include="EFModel\Task\TaskLogInfo.cs" />
+    <Compile Include="EFModel\Task\TaskTypeInfo.cs" />
+    <Compile Include="Log4netHelper\CustomRollingFileLogger.cs" />
+    <Compile Include="Log4netHelper\IRollingFileAppender.cs" />
+    <Compile Include="Log4netHelper\LogClass.cs" />
+    <Compile Include="Log4netHelper\ReadParamAppender.cs" />
+    <Compile Include="Log4netHelper\Math.cs" />
+    <Compile Include="Migrations\Configuration.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Log4netHelper\StringProcess.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+    <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="关于EF迁移指令.txt" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>这台计算机上缺少此项目引用的 NuGet 程序包。使用“NuGet 程序包还原”可下载这些程序包。有关更多信息，请参见 http://go.microsoft.com/fwlink/?LinkID=322105。缺少的文件是 {0}。</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\EntityFramework.6.4.4\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.4.4\build\EntityFramework.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.4.4\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.4.4\build\EntityFramework.targets'))" />
+  </Target>
+  <Import Project="..\packages\EntityFramework.6.4.4\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.4.4\build\EntityFramework.targets')" />
+</Project>

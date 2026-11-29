@@ -1,0 +1,16 @@
+﻿EF迁移：Enable-Migrations 
+如果上述迁移失败 错误信息有 -Force提示
+就使用Enable-Migrations -Force
+如果数据库中没有对应表格 Update-DataBase 添加数据库
+如果改动表格中属性 Update-DataBase -Force
+更新还是根据EFModel实例化方法里面的方法
+SQLServerManager11.msc
+
+
+Add-Migration a1
+V=	DB1DBX
+VW=	DB1DBW
+
+C型物流线空托：
+0-托盘检测
+

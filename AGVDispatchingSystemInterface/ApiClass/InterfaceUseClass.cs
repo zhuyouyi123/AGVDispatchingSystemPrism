@@ -1,6 +1,5 @@
 using AGVDispatchingSystemEFModel;
-using AGVDispatchingSystemPrism.Common;
-using Microsoft.Xaml.Behaviors.Media;
+using AGVDispatchingSystemInterface;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;

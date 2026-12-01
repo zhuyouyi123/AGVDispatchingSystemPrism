@@ -16,10 +16,15 @@ using System.Windows.Shapes;
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
-    /// HardwarePointStatusView.xaml 的交互逻辑
+    /// HardwarePointStatusView.xaml 的视图（code-behind）。
+    /// 对应 ViewModel：HardwarePointStatusViewModel。作为可导航页面注册到 Prism 区域，由 Prism 在导航时按命名约定装配 DataContext，
+    /// 因此 code-behind 只保留事件转发，不需要业务逻辑。
     /// </summary>
     public partial class HardwarePointStatusView : UserControl
     {
+        /// <summary>
+        /// 构造函数：调用 InitializeComponent 加载 XAML 中定义的界面。
+        /// </summary>
         public HardwarePointStatusView()
         {
             InitializeComponent();

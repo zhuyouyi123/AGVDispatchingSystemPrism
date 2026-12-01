@@ -8,9 +8,18 @@ using System.Text;
 
 namespace AGVDispatchingSystemPrism.Common
 {
+    /// <summary>
+    /// CSV 导入导出工具。
+    /// 通过反射把任意实体集合写成 CSV（首行为表头），或从 CSV 读回实体集合，
+    /// 配合各列表页的"导出/导入"按钮使用；导出成 Excel 打开的日志统一记录在本类内。
+    /// </summary>
     public class ExportCsv
     {
+        /// <summary>导出/导入过程中的日志记录器</summary>
         LogClass logClass { get; set; }
+        /// <summary>
+        /// 构造函数：初始化日志记录器。
+        /// </summary>
         public ExportCsv()
         {
             logClass = new LogClass("导出文件成Excel的日志记录");
@@ -86,6 +95,12 @@ namespace AGVDispatchingSystemPrism.Common
             return lists;
         }
 
+        /// <summary>
+        /// 对单个单元格做 CSV 转义：含逗号、双引号或换行时整体加双引号包裹，
+        /// 内部双引号用两个双引号表示（CSV 标准转义规则）。
+        /// </summary>
+        /// <param name="s">原始文本</param>
+        /// <returns>转义后的文本，可直接用逗号拼接为一行</returns>
         private static string CsvEscape(string s)
         {
             if (s == null) return "";
@@ -96,6 +111,12 @@ namespace AGVDispatchingSystemPrism.Common
             return s;
         }
 
+        /// <summary>
+        /// 解析一行 CSV 文本，正确拆分被双引号包裹的字段（字段内可含逗号）。
+        /// 支持 "" 这种转义双引号。
+        /// </summary>
+        /// <param name="line">CSV 原始行</param>
+        /// <returns>拆分后的字段数组</returns>
         private static string[] ParseCsvLine(string line)
         {
             var result = new List<string>();
@@ -108,6 +129,7 @@ namespace AGVDispatchingSystemPrism.Common
                 {
                     if (c == '"')
                     {
+                        // 连续两个双引号代表一个真实的双引号字符
                         if (i + 1 < line.Length && line[i + 1] == '"')
                         {
                             sb.Append('"');
@@ -125,6 +147,7 @@ namespace AGVDispatchingSystemPrism.Common
                 }
                 else
                 {
+                    // 遇到双引号进入引用区；遇到逗号则结束当前字段，否则普通累积字符
                     if (c == '"') inQuotes = true;
                     else if (c == ',') { result.Add(sb.ToString()); sb.Clear(); }
                     else sb.Append(c);

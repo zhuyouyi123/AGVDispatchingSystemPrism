@@ -5,6 +5,9 @@ using System.Web;
 
 namespace AGVDispatchingSystemInterface
 {
+    /// <summary>
+    /// 登录请求 DTO：PDA 调用 /api/SysUser/UserLogin 时提交的 JSON 结构。
+    /// </summary>
     public class LoginClass
     {
         /// <summary>
@@ -16,6 +19,9 @@ namespace AGVDispatchingSystemInterface
         /// </summary>
         public string password { get; set; }
     }
+    /// <summary>
+    /// 登录响应 DTO：返回给 PDA 的登录结果，code 为 true 时才算成功。
+    /// </summary>
     public class SysUserClass
     {
         /// <summary>

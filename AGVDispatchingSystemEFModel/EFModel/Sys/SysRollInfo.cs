@@ -8,9 +8,16 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 角色权限表（表 sysrollinfo）：一个角色一条记录，每个布尔字段对应菜单/功能页的可见（可操作）权限。
+    /// SysUserInfo.sysrollinfoid 指向本表 id，登录后据此决定左侧菜单显示哪些模块、能否新增/修改/删除数据。
+    /// </summary>
     [Table("sysrollinfo")]
     public class SysRollInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]

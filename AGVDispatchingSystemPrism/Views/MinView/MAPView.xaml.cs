@@ -10,11 +10,15 @@ using System.Windows.Shapes;
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
-    /// MAPView.xaml 的交互逻辑
-    /// 地图点位与线路全部来自数据库：agvstationinfo（站点表）+ agvstationnetinfo（站点关系表）
+    /// 首页地图底图视图，对应 MAPViewModel（该 ViewModel 仅作图元占位，不含数据）。
+    /// 地图点位与线路全部来自数据库：agvstationinfo（站点表）+ agvstationnetinfo（站点关系表），
+    /// 在 Loaded 时绘制到画布上，并同步计算地图范围 GlobalValues.MapRect 供 HomeView 定位缩放。
     /// </summary>
     public partial class MAPView : UserControl
     {
+        /// <summary>
+        /// 构造函数：调用 InitializeComponent 加载 XAML 中定义的界面。
+        /// </summary>
         public MAPView()
         {
             InitializeComponent();

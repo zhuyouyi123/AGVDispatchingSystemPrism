@@ -8,9 +8,16 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 历史任务表（表 taskhisinfo）：TaskInfo 中的任务完成/放弃后整体归档到此表，字段与 TaskInfo 一一对应。
+    /// 保留完整的任务链路与各时间点（创建/开始/取料完成/结束），供历史任务查询与追溯；表中的数据不再参与调度。
+    /// </summary>
     [Table("taskhisinfo")]
     public class TaskHisInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]

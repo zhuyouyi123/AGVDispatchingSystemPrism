@@ -8,9 +8,17 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 任务日志表（表 taskloginfo）：记录任务各关键节点的"是否已发生 + 发生时间 + 是否已上报上层"。
+    /// 取料完成、放料完成、删除三类节点各占一组字段，isxxx 表示业务动作已发生，isxxxup 表示该节点信息已上传给上层系统，
+    /// 以此保证断网重连后可以补报，不会重复上报。
+    /// </summary>
     [Table("taskloginfo")]
     public class TaskLogInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]

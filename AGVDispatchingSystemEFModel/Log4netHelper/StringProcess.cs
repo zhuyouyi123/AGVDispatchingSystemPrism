@@ -8,7 +8,9 @@ using System.Threading.Tasks;
 namespace AGVDispatchingSystemEFModel
 {
     /// <summary>
-    /// 字符串类
+    /// 字符串/时间处理工具：集中定义时间格式常量、界面标记符号、默认账号，
+    /// 并提供时间取当前值、固定格式转换、MD5 加密，以及本项目统一的"分号分隔串"解析与拼装方法
+    /// （站点串、点位串、动作串等都用 ';' 作为分隔符）。
     /// </summary>
     public class StringProcess
     {
@@ -52,6 +54,9 @@ namespace AGVDispatchingSystemEFModel
 
         public static readonly string DefaultUser = "admin";
         public static readonly string DefaultPassword = "admin@123";
+        /// <summary>
+        /// 分隔符：站点串/点位串/动作串统一使用 ';'
+        /// </summary>
         public static readonly char Delimiter = ';';
         public static readonly string TimeFormat = "yyyy-MM-dd HH:mm:ss:fff";
         public static readonly string TimeFormat1 = "HH:mm:ss";
@@ -73,6 +78,9 @@ namespace AGVDispatchingSystemEFModel
 
             }
         }
+        /// <summary>
+        /// HH:mm:ss
+        /// </summary>
         public static string NowTime1
         {
             get
@@ -81,6 +89,9 @@ namespace AGVDispatchingSystemEFModel
             }
         }
 
+        /// <summary>
+        /// yyyyMMddHHmmssfff
+        /// </summary>
         public static string NowTime2
         {
             get
@@ -100,6 +111,9 @@ namespace AGVDispatchingSystemEFModel
             }
         }
 
+        /// <summary>
+        /// yyyy-MM-dd
+        /// </summary>
         public static string NowTime4
         {
             get
@@ -107,6 +121,9 @@ namespace AGVDispatchingSystemEFModel
                 return DateTime.Now.ToString(TimeFormat4);
             }
         }
+        /// <summary>
+        /// yyyy.MM.dd-HH:mm:ss:fff
+        /// </summary>
         public static string NowTime5
         {
             get
@@ -114,6 +131,9 @@ namespace AGVDispatchingSystemEFModel
                 return DateTime.Now.ToString(TimeFormat5);
             }
         }
+        /// <summary>
+        /// HHmmssfff
+        /// </summary>
         public static string NowTime6
         {
             get
@@ -122,6 +142,11 @@ namespace AGVDispatchingSystemEFModel
             }
         }
 
+        /// <summary>
+        /// 把 yyyy-MM-dd HH:mm:ss:fff 格式的字符串解析为时间；格式不符时返回 null 而不抛异常
+        /// </summary>
+        /// <param name="time">时间字符串</param>
+        /// <returns>解析结果，失败为 null</returns>
         public static DateTime? RetNowTime(string time)
         {
             try
@@ -138,8 +163,9 @@ namespace AGVDispatchingSystemEFModel
         /// <summary>
         /// MD5加密
         /// </summary>
-        /// <param name="password"></param>
-        /// <returns></returns>
+        /// <param name="username">用户名，会与密码拼接成 "用户名@密码" 后再计算摘要，做到同名不同密码摘要不同</param>
+        /// <param name="password">明文密码</param>
+        /// <returns>32 位小写十六进制 MD5 串（SysUserInfo.password 存的就是这个值）</returns>
         public static string GetMD5String(string username,string password)
         {
             password = username + "@" + password;
@@ -157,6 +183,12 @@ namespace AGVDispatchingSystemEFModel
             return str;
         }
 
+        /// <summary>
+        /// 按 ';' 拆分字符串（自动去掉空项），用于解析站点组、点位串、动作串。
+        /// 入参为 null/空串或解析异常时返回长度为 0 的数组，调用方可直接遍历而无需判空。
+        /// </summary>
+        /// <param name="str">待拆分的字符串</param>
+        /// <returns>拆分后的字符串数组（永不为 null）</returns>
         public static string[] Split(string str)
         {
             try
@@ -169,6 +201,11 @@ namespace AGVDispatchingSystemEFModel
             }
         }
 
+        /// <summary>
+        /// 按 ';' 拆分字符串并转为 int 列表，无法解析的项会被跳过（不抛异常）。
+        /// </summary>
+        /// <param name="str">待拆分的字符串；为 null 时返回空列表</param>
+        /// <returns>整数列表</returns>
         public static List<int> SplitInt(string str)
         {
             List<int> lists = new List<int>();
@@ -185,6 +222,12 @@ namespace AGVDispatchingSystemEFModel
             return lists;
         }
 
+        /// <summary>
+        /// 把整数集合拼成 ';' 分隔的字符串（SplitInt 的逆操作）。
+        /// 注意：当前实现追加的是整个集合对象而非单个元素，实际使用前请确认输出是否符合预期。
+        /// </summary>
+        /// <param name="number">整数集合；为 null 时返回 null</param>
+        /// <returns>拼接后的字符串</returns>
         public static string CombinationI(List<int> number)
         {
             string str = null;
@@ -196,6 +239,12 @@ namespace AGVDispatchingSystemEFModel
             return str;
         }
 
+        /// <summary>
+        /// 把字符串集合拼成 ';' 分隔的字符串。
+        /// 注意：与 CombinationI 相同，当前实现追加的是整个集合对象而非单个元素。
+        /// </summary>
+        /// <param name="number">字符串集合；为 null 时返回 null</param>
+        /// <returns>拼接后的字符串</returns>
         public static string CombinationS(List<string> number)
         {
             string str = null;

@@ -7,6 +7,10 @@ using System.Web;
 
 namespace AGVDispatchingSystemInterface.EFModel
 {
+    /// <summary>
+    /// 任务下发请求 DTO（TaskController.WirteTask 的入参映射）：
+    /// 描述一条从 devidget（取货点）经 devidgetput（取放点，可为空）到 devidput（放货点）的搬运任务。
+    /// </summary>
     public class TaskClass
     {
         /// <summary>
@@ -54,7 +58,8 @@ namespace AGVDispatchingSystemInterface.EFModel
     }
 
     /// <summary>
-    /// 【AGV任务生成】实体类
+    /// 【AGV任务生成】实体类：带 DataAnnotations 校验的新版任务下单 DTO，
+    /// 可配合 InterfaceUseClass.Validate 在入库前统一做非空/长度/范围校验（室外车一次最多 6 托）。
     /// </summary>
     public class WirteTaskClass
     {

@@ -18,15 +18,22 @@ using System.Windows.Shapes;
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
-    /// AgvAlarmRecordMgrView.xaml 的交互逻辑
+    /// 故障记录视图（"AGV-故障记录"菜单），对应 AgvAlarmRecordMgrViewModel，展示历史报警记录。
+    /// DataContext 由 AutoWireViewModel 按命名约定自动绑定，code-behind 无需业务逻辑。
     /// </summary>
     public partial class AgvAlarmRecordMgrView : UserControl
     {
+        /// <summary>
+        /// 构造函数：调用 InitializeComponent 加载 XAML 中定义的界面。
+        /// </summary>
         public AgvAlarmRecordMgrView()
         {
             InitializeComponent();
         }
 
+        /// <summary>
+        /// 单元格编辑结束的回调：故障记录只读，这里刻意留空、不写任何保存逻辑。
+        /// </summary>
         private void DataGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
 

@@ -12,13 +12,25 @@ using System.Windows;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 地图类型管理页面（对应 agvmaptypeinfo 表）。
+    /// 维护地图类型编号与备注，用于区分不同楼层/区域的地图版本，供站点与车辆绑定地图类型。
+    /// 打开页面即刷新列表并重建全局下拉源；支持按地图类型编号搜索、单元格编辑、新增/复制/删除。
+    /// 左上角图标按钮：刷新(BtnOne)、复制(BtnTwo)、新增(BtnThree)、删除(BtnFour)；搜索框走 BtnEleven。
+    /// </summary>
     public class AGVMapTypeMgrViewModel : BaseViewModel<AgvMapTypeInfo>
     {
+        /// <summary>
+        /// 构造函数：基类绑定命令后立即调用 BtnOne 加载全部地图类型。
+        /// </summary>
         public AGVMapTypeMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
             BtnOne();
         }
 
+        /// <summary>
+        /// 刷新按钮(BtnOne)：重新查询 agvmaptypeinfo 填充列表，并重建 GlobalValues.MapTypeList 下拉数据源（"类型编号-备注"）。
+        /// </summary>
         public override void BtnOne()
         {
             lock ("BtnOne")
@@ -28,6 +40,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     Lists.Clear();
                     GlobalValues.MapTypeList.Clear();
                     var ls = GlobalValues.GetData().Query<AgvMapTypeInfo>();
+                    // 下拉源与列表使用同一份数据，保持界面选择项同步
                     foreach (var item in ls)
                     {
                         GlobalValues.MapTypeList.Add(new Val_Des() {ID=item.id,Val=item.maptype,Description=item.remark });
@@ -42,6 +55,9 @@ namespace AGVDispatchingSystemPrism.ViewModels
             }
         }
 
+        /// <summary>
+        /// 搜索框(BtnEleven)：按输入的地图类型编号精确查询；输入非数字时回退调用 BtnOne 全量刷新。
+        /// </summary>
         public override void BtnEleven(object obj)
         {
             lock ("BtnEleven")
@@ -58,6 +74,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     }
                     else
                     {
+                        // 非数字无法作为地图类型编号，退回全量刷新
                         BtnOne();
                     }
                 }
@@ -69,7 +86,8 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 任务删除
+        /// 删除按钮(BtnFour)：删除当前选中的地图类型。
+        /// 先校验删除权限与选中行，再弹 PopUpDialog 二次确认，确认后删除并刷新列表。
         /// </summary>
         public override void BtnFour()
         {

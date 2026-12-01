@@ -11,14 +11,26 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 站间路线管理页面（对应 agvstationnetinfo 表）。
+    /// 维护站点之间的可达关系（起点站 station0 → 终点站 station1），是 AGV 寻路与地图导入生成路线的基础数据。
+    /// 打开页面即刷新列表（沿用基类全量查询）；支持按起点站编号搜索、单元格编辑、新增/复制/删除。
+    /// 左上角图标按钮：刷新(BtnOne)、复制(BtnTwo)、新增(BtnThree)、删除(BtnFour)；搜索框走 BtnEleven。
+    /// </summary>
     public class AGVStationNetMgrViewModel : BaseViewModel<AgvStationNetInfo>
     {
+        /// <summary>
+        /// 构造函数：基类绑定命令后立即调用基类 BtnOne 加载全部站间路线。
+        /// </summary>
         public AGVStationNetMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
             BtnOne();
         }
 
 
+        /// <summary>
+        /// 搜索框(BtnEleven)：按起点站编号 station0 精确查询该站的全部出边路线；输入非数字时回退调用 BtnOne。
+        /// </summary>
         public override void BtnEleven(object obj)
         {
             lock ("BtnEleven")
@@ -35,6 +47,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     }
                     else
                     {
+                        // 站点编号为整数，非数字输入无法匹配
                         BtnOne();
                     }
                 }

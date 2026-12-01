@@ -16,8 +16,15 @@ using System.Windows;
 
 namespace AGVDispatchingSystemPrism.Common
 {
+    /// <summary>
+    /// 全局单例入口与公共工具类（静态类）。
+    /// 全项目通过它获取：EF 数据仓储、系统参数、调度核心对象（任务流程/队列/站点网络/接口调用）、
+    /// 基础表缓存（站点/路线/缓存架）、枚举转下拉数据源，以及 PLC 点位读写、
+    /// 任务/缓存状态落库、地图坐标换算等公共能力。
+    /// </summary>
     public static class GlobalValues
     {
+        /// <summary>首页地图所在的 Prism 区域名</summary>
         public static readonly string HomeViewRegionName = "HomeView";
 
         /// <summary>
@@ -39,17 +46,32 @@ namespace AGVDispatchingSystemPrism.Common
             canvasY = (setting.OffsetY - y) * proportion + height;
         }
 
+        /// <summary>
+        /// 判断从 startime 起经过的秒数是否已达到/超过阈值 second。
+        /// </summary>
+        /// <param name="startime">计时起点（如任务创建/下发时间）</param>
+        /// <param name="second">超时阈值（秒）</param>
+        /// <param name="times">输出：实际已过去的秒数（仅由分、秒折算，忽略小时/天部分）</param>
+        /// <returns>true 表示已超时</returns>
         public static bool IsTimeOut(DateTime startime,int second,out int times)
         {
             TimeSpan timeSpan = DateTime.Now - startime;
+            // 按分*60+秒折算成总秒数
             times = timeSpan.Minutes * 60 + timeSpan.Seconds;
             bool b = times >= second;
             return b;
         }
 
         #region 系统数据
+        /// <summary>EF 仓储单例的加锁对象，保证并发下只创建一个实例</summary>
         private static object eflockobj = new object();
+        /// <summary>EF 仓储单例实例（首次访问时创建）</summary>
         private static EFServiceBase efServiceBase { get; set; }
+        /// <summary>
+        /// 获取全局 EF 数据仓储（单例，双检加锁 + ?? 懒加载）。
+        /// 所有数据库增删改查都通过它进行。
+        /// </summary>
+        /// <returns>全局唯一的 EFServiceBase 实例</returns>
         public static EFServiceBase GetData()
         {
             lock (eflockobj)
@@ -58,8 +80,14 @@ namespace AGVDispatchingSystemPrism.Common
             }
         }
 
+        /// <summary>系统参数单例的加锁对象</summary>
         private static object settinglockobj = new object();
+        /// <summary>系统参数单例实例</summary>
         private static SettingPara settingPara { get; set; }
+        /// <summary>
+        /// 获取系统参数（单例）。首次调用时从数据库/配置加载并缓存，后续直接返回同一实例。
+        /// </summary>
+        /// <returns>全局唯一的 SettingPara 实例</returns>
         public static SettingPara GetSetting()
         {
             lock (settinglockobj)
@@ -68,8 +96,14 @@ namespace AGVDispatchingSystemPrism.Common
             }
         }
 
+        /// <summary>任务流程模型单例的加锁对象（注意此处是字符串锁对象）</summary>
         private static string tasklockobj = "tasklockobj";
+        /// <summary>任务流程模型实例</summary>
         public static TaskProcessModel taskProcessModel { get; set; }
+        /// <summary>
+        /// 获取任务流程模型（单例）：负责任务的派发、执行流程推进。
+        /// </summary>
+        /// <returns>全局唯一的 TaskProcessModel 实例</returns>
         public static TaskProcessModel GetTaskProcessModel()
         {
             lock (tasklockobj)
@@ -78,13 +112,24 @@ namespace AGVDispatchingSystemPrism.Common
             }
         }
 
+        /// <summary>任务队列模型实例</summary>
         public static QueueModel queueModel { get; set; }
+        /// <summary>
+        /// 获取任务队列模型（懒加载单例）：管理待执行任务队列。
+        /// </summary>
+        /// <returns>全局唯一的 QueueModel 实例</returns>
         public static QueueModel GetQueueModel()
         {
             return queueModel ?? (queueModel = new QueueModel());
         }
+        /// <summary>站点网络模型单例的加锁对象</summary>
         private static string netlock = "netlock";
+        /// <summary>站点网络模型实例</summary>
         private static StationNetwork stationNetwork { get; set; }
+        /// <summary>
+        /// 获取站点网络模型（单例）：负责路线寻路、站点网络拓扑。
+        /// </summary>
+        /// <returns>全局唯一的 StationNetwork 实例</returns>
         public static StationNetwork GetStationNetwork()
         {
             lock (netlock)
@@ -93,8 +138,14 @@ namespace AGVDispatchingSystemPrism.Common
             }
         }
 
+        /// <summary>接口调用类单例的加锁对象</summary>
         private static string inlock = "inlock";
+        /// <summary>接口调用类实例</summary>
         private static InterfaceUseClass interfaceUseClass { get; set; }
+        /// <summary>
+        /// 获取接口调用类（单例）：封装与上位/外部系统的 HTTP 通信。
+        /// </summary>
+        /// <returns>全局唯一的 InterfaceUseClass 实例</returns>
         public static InterfaceUseClass GetInterfaceUseClass()
         {
             lock (inlock)
@@ -103,6 +154,13 @@ namespace AGVDispatchingSystemPrism.Common
             }
         }
 
+        /// <summary>
+        /// 上传任务日志到指定接口（序列化为 JSON 后 POST 提交）。
+        /// </summary>
+        /// <param name="url">接口地址</param>
+        /// <param name="taskLogClass">任务日志对象</param>
+        /// <param name="message">输出：接口返回/错误信息</param>
+        /// <returns>true 表示提交成功</returns>
         public static bool TaskLogUpload(string url, TaskLogClass taskLogClass, ref string message)
         {
             bool b = false;
@@ -111,6 +169,13 @@ namespace AGVDispatchingSystemPrism.Common
             return b;
         }
 
+        /// <summary>
+        /// 上传进站/申请信息到指定接口（序列化为 JSON 后 POST 提交）。
+        /// </summary>
+        /// <param name="url">接口地址</param>
+        /// <param name="applyEnterClass">申请进站对象</param>
+        /// <param name="message">输出：接口返回/错误信息</param>
+        /// <returns>true 表示提交成功</returns>
         public static bool ApplyEnterUpload(string url, ApplyEnterClass applyEnterClass, ref string message)
         {
             bool b = false;
@@ -119,6 +184,13 @@ namespace AGVDispatchingSystemPrism.Common
             return b;
         }
 
+        /// <summary>
+        /// 上传任务完成信息到指定接口（序列化为 JSON 后 POST 提交）。
+        /// </summary>
+        /// <param name="url">接口地址</param>
+        /// <param name="taskCompleteClass">任务完成对象</param>
+        /// <param name="message">输出：接口返回/错误信息</param>
+        /// <returns>true 表示提交成功</returns>
         public static bool TaskCompleteUpload(string url, TaskCompleteClass taskCompleteClass, ref string message)
         {
             bool b = false;
@@ -127,32 +199,35 @@ namespace AGVDispatchingSystemPrism.Common
             return b;
         }
 
+        /// <summary>站点基础表缓存</summary>
         private static List<AgvStationInfo> agvStationInfos { get; set; }
         /// <summary>
-        /// 站点集合
+        /// 站点集合（带缓存）：首次调用查库后缓存，后续直接返回缓存；需刷新时应先清空该缓存字段。
         /// </summary>
-        /// <returns></returns>
+        /// <returns>站点基础表列表；查不到时为空列表</returns>
         public static List<AgvStationInfo> GetAgvStationInfos()
         {
 
             return agvStationInfos ?? (agvStationInfos = GetData().Query<AgvStationInfo>());
         }
 
+        /// <summary>路线基础表缓存</summary>
         private static List<AgvStationNetInfo> agvStationNetInfos;
         /// <summary>
-        /// 路线集合
+        /// 路线集合（带缓存）：首次调用查库后缓存，后续直接返回缓存。
         /// </summary>
-        /// <returns></returns>
+        /// <returns>路线基础表列表；查不到时为空列表</returns>
         public static List<AgvStationNetInfo> GetAgvStationNetInfos()
         {
             return agvStationNetInfos ?? (agvStationNetInfos = GetData().Query<AgvStationNetInfo>());
         }
 
+        /// <summary>缓存架基础表缓存</summary>
         private static List<AgvLocationInfo> agvLocationInfos { get; set; }
         /// <summary>
-        /// 缓存架表
+        /// 缓存架表（带缓存）：首次调用查库后缓存，后续直接返回缓存。
         /// </summary>
-        /// <returns></returns>
+        /// <returns>缓存架基础表列表；查不到时为空列表</returns>
         public static List<AgvLocationInfo> GetAgvLocationInfos()
         {
             return agvLocationInfos ?? (agvLocationInfos = GetData().Query<AgvLocationInfo>());
@@ -297,11 +372,19 @@ namespace AGVDispatchingSystemPrism.Common
 
 
 
+        /// <summary>
+        /// 把枚举类型 T 的所有取值转换成下拉数据源 Val_Des 列表（反射枚举值 + 取 [Description]）。
+        /// 项目里所有静态下拉列表（如 AGVActionEnumList）都用它初始化。
+        /// </summary>
+        /// <typeparam name="T">要转换的枚举类型</typeparam>
+        /// <param name="addEm">是否在最前面插入一个 ID/Val 均为 0 的空项（true 用于"请选择"占位）</param>
+        /// <returns>Val_Des 列表，Val 为枚举整数值，Description 为中文描述</returns>
         public static List<Val_Des> GetVal_Dess<T>(bool addEm = false)
         {
             List<Val_Des> EnumModelList = new List<Val_Des>();
             if (addEm)
             {
+                // 插入空占位项，便于 ComboBox 默认不选中任何真实值
                 Val_Des val_des = new Val_Des() { ID = 0, Val = 0 };
                 EnumModelList.Add(val_des);
             }
@@ -317,6 +400,12 @@ namespace AGVDispatchingSystemPrism.Common
             }
             return EnumModelList;
         }
+        /// <summary>
+        /// 反射获取枚举值的 [Description] 特性文本；若未标注特性则退化为枚举名本身。
+        /// </summary>
+        /// <typeparam name="T">枚举类型</typeparam>
+        /// <param name="enumValue">枚举值</param>
+        /// <returns>特性中的中文描述，或枚举名字符串</returns>
         public static string GetEnumDescription<T>(T enumValue)
         {
             string value = enumValue.ToString();
@@ -329,11 +418,11 @@ namespace AGVDispatchingSystemPrism.Common
         }
 
         /// <summary>
-        /// 缓存架物料检测 true-有料，false-无料
+        /// 读取缓存架的物料检测状态：按其第一个点位做 PLC 读取。
         /// </summary>
-        /// <param name="agvLocationInfo"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
+        /// <param name="agvLocationInfo">缓存架记录（points 为逗号分隔点位，取第一个）</param>
+        /// <param name="value">读取时传给 PLC 的参数值</param>
+        /// <returns>true 表示有料；points 为空/点位配置不完整或读取失败时返回 false（无料）</returns>
         public static bool CacheStuts(AgvLocationInfo agvLocationInfo, bool value)
         {
             bool b = false;
@@ -345,10 +434,16 @@ namespace AGVDispatchingSystemPrism.Common
             return b;
         }
 
+        /// <summary>
+        /// 缓存架（AgvLocationInfo）点位号拆分工具：把逗号分隔的 points 字符串转为整型点位列表。
+        /// </summary>
+        /// <param name="agvLocationInfo">缓存架记录，其 points 为逗号分隔的点位号</param>
+        /// <returns>点位号列表；当 points 为空或拆分出的点数少于 pointscount 时返回 null（表示点位配置不完整）</returns>
         public static List<int> GetPoints(AgvLocationInfo agvLocationInfo)
         {
             List<int> lists= null;
             var ps = StringProcess.SplitInt(agvLocationInfo.points);
+            // 点数不足以覆盖配置的 pointscount 时视为无效，返回 null
             if (ps.Count >= agvLocationInfo.pointscount)
             {
                 lists = ps;
@@ -356,6 +451,11 @@ namespace AGVDispatchingSystemPrism.Common
             return lists;
         }
 
+        /// <summary>
+        /// 更新缓存架的提示信息并落库（仅在内容变化时才写库，减少无谓更新）。
+        /// </summary>
+        /// <param name="agvLocationInfo">缓存架记录</param>
+        /// <param name="msg">新的提示信息</param>
         public static void CacheMsg(AgvLocationInfo agvLocationInfo, string msg)
         {
             if (agvLocationInfo.msg == msg) return;
@@ -363,6 +463,11 @@ namespace AGVDispatchingSystemPrism.Common
             GetData().UpdateEntityField(agvLocationInfo, "msg");
         }
 
+        /// <summary>
+        /// 更新任务的备注并落库（仅在内容变化时才写库）。
+        /// </summary>
+        /// <param name="task">任务实体</param>
+        /// <param name="remark">新的备注</param>
         public static void TaskRemark(TaskInfo task, string remark)
         {
             if (task.remark == remark) return;
@@ -370,6 +475,16 @@ namespace AGVDispatchingSystemPrism.Common
             GetData().UpdateEntityField(task, "remark");
         }
 
+        /// <summary>
+        /// 按点位号通过 PLC 读写（核心 IO 操作）。
+        /// 先查硬件点位配置，再按 PLC ID 找到对应的 PLC 连接对象执行读写。
+        /// 读写类型：Read=读、Write=写、WriteOrRead=先读、读失败再写。
+        /// </summary>
+        /// <param name="pointid">硬件点位号（HardwarePointInfo.id）</param>
+        /// <param name="readorwritetype">读写类型</param>
+        /// <param name="ovalue">写入时使用的值（读取时作为读取参数传入）</param>
+        /// <param name="retvalue">输出：读取到的值；读取失败时为 null</param>
+        /// <returns>true 表示读/写成功；点位不存在、PLC 未配置或读取失败时返回 false</returns>
         public static bool ProcessPoint(int pointid, ReadOrWriteType readorwritetype, object ovalue, out object retvalue)
         {
             bool b = false;
@@ -377,11 +492,13 @@ namespace AGVDispatchingSystemPrism.Common
             var hardwarepointinfo = GlobalValues.GetData().FirstOrDefault<HardwarePointInfo>(x => x.id == pointid &&x.isenable);
             if (hardwarepointinfo == null)
             {
+                // 点位未配置或已禁用，直接失败
                 return b;
             }
             var pLCParentServer = PLCServerModel.pLCParentServers.FirstOrDefault(x => x.hardwarePLCInfo.id == hardwarepointinfo.hardwareplcinfoid);
             if (pLCParentServer == null)
             {
+                // 找不到对应 PLC 连接对象，无法读写
                 return b;
             }
             switch (readorwritetype)
@@ -392,10 +509,12 @@ namespace AGVDispatchingSystemPrism.Common
                     break;
                 //写入
                 case ReadOrWriteType.Write:
+                    // 写操作不关心返回值，直接写并视为成功（b 保持 false）
                     pLCParentServer.WriteValue(hardwarepointinfo, ovalue);
                     break;
                 //写入并读取
                 case ReadOrWriteType.WriteOrRead:
+                    // 先尝试读，读失败才写（典型"读到才算完成，否则补写"的握手场景）
                     b = pLCParentServer.ReadValue(hardwarepointinfo, ovalue, out retvalue);
                     if (b != true)
                     {
@@ -408,6 +527,11 @@ namespace AGVDispatchingSystemPrism.Common
             return b;
         }
 
+        /// <summary>
+        /// 判断指定点位所属的 PLC 是否处于连接状态。
+        /// </summary>
+        /// <param name="pointid">硬件点位号</param>
+        /// <returns>true 表示该点位所属 PLC 已连接；点位/PLC 不存在或未连接时返回 false</returns>
         public static bool IsConnected(int pointid)
         {
             bool b = false;

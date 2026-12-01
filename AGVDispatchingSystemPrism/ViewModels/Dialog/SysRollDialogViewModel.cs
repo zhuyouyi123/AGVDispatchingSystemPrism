@@ -13,19 +13,30 @@ using System.Windows;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 角色权限编辑弹窗（对应 sysrollinfo 表）：在角色列表中新增或双击编辑角色时打开。
+    /// 可设置角色名称与各功能模块的启用权限（系统/任务/AGV/硬件/登录/数据增删改等），
+    /// 还可通过 Btn3"全部启用"一键勾选所有权限；确认后写库并关闭弹窗。
+    /// </summary>
     public class SysRollDialogViewModel : BaseDialogModel
     {
 
+        /// <summary>
+        /// 是否为编辑模式：打开弹窗时若带入了 SysRollInfo 则为编辑，否则为新增。
+        /// </summary>
         private bool isupdate { get; set; }
         private SysRollInfo sysRollInfo;
 
+        /// <summary>
+        /// 当前编辑/新增的角色实体（各权限字段与界面开关双向绑定）。
+        /// </summary>
         public SysRollInfo SysRollInfo
         {
             get { return sysRollInfo; }
             set { sysRollInfo = value; RaisePropertyChanged(); }
         }
         /// <summary>
-        /// 用户登录验证
+        /// 弹窗"确认"按钮(Btn2)：校验修改权限与角色名非空后，按 isupdate 决定更新还是新增角色，成功则关闭弹窗。
         /// </summary>
         public override void btn2()
         {
@@ -56,6 +67,9 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 GrowlModel.Error($"出现错误：{ex.Message}!");
             }
         }
+        /// <summary>
+        /// 弹窗"全部启用"按钮(Btn3)：把该角色所有模块权限、数据增/删/改权限与启用标记一次性置为 true（仅改内存，需再点确认保存）。
+        /// </summary>
         public override void btn3()
         {
             SysRollInfo.sysaddressmanagement = true;
@@ -99,6 +113,10 @@ namespace AGVDispatchingSystemPrism.ViewModels
             SysRollInfo.isenable = true;
             GrowlModel.Success($"全部启用成功!");
         }
+        /// <summary>
+        /// 弹窗打开时：参数带 "Title" 视为编辑（取传入角色），否则为新增（构造空白角色）；
+        /// 以此决定 btn2 里走更新还是新增。
+        /// </summary>
         public override void OnDialogOpened(IDialogParameters parameters)
         {
             string key = "Title";

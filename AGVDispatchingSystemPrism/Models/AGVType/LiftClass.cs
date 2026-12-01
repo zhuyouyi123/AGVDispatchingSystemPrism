@@ -10,10 +10,17 @@ using System.Threading.Tasks;
 namespace AGVDispatchingSystemPrism.Models
 {
     /// <summary>
-    /// 举升AGV
+    /// 举升式AGV（对应 AGVTypeEnum.LiftAGV = 2）。
+    /// 专有能力：按绝对高度举升/下降（下发 LiftAGVHeight_Set，回读 JackingHeight_Realtime），
+    /// 背板双点位物料检测（DI5/DI6）、缓存架检测（DI3）、DI4 开闭（写 60/61 寄存器）。
+    /// 典型场景：背负料架在工位间转运，需精确升降对接不同高度的输送线或货架。
     /// </summary>
     public class LiftClass : AGVSuperClass
     {
+        /// <summary>
+        /// 构造函数：绑定举升 AGV 的模型实例
+        /// </summary>
+        /// <param name="aGVModel">AGV 运行模型</param>
         public LiftClass(AGVModel aGVModel) : base(aGVModel)
         {
         }
@@ -64,13 +71,15 @@ namespace AGVDispatchingSystemPrism.Models
         #endregion
 
         /// <summary>
-        /// 高度下发
+        /// 高度下发：把目标高度写入举升控制器（LiftAGVHeight_Set 即下发高度）并等待到位。
+        /// 进入前若当前高度已在误差范围内，直接认为完成，不再动作。
         /// </summary>
-        /// <param name="LiftHeight"></param>
-        /// <param name="isLift"></param>
-        /// <returns></returns>
+        /// <param name="LiftHeight">目标高度（mm）</param>
+        /// <param name="isLift">true=上升取货，false=下降放货（本车型仅按高度定位，未用该参数）</param>
+        /// <returns>true=到位且高度在误差范围内；false=等待超时</returns>
         public override bool ForkLift(float LiftHeight, bool isLift)
         {
+            // 当前高度与目标高度差在允许误差内，无需动作
             if (PineMath.GetDifference(ForkHeight(), LiftHeight) <= PineMath.DifferenceHeight)
             {
                 AGVModel.logclass.Push($"AGV高度【{ForkHeight()}】，调度下发高度【{LiftHeight}】，在误差范围内。");
@@ -79,6 +88,7 @@ namespace AGVDispatchingSystemPrism.Models
             LoadHeigth(LiftHeight);//写入高度
 
             startime = DateTime.Now;
+            // 同时满足"导航到位"和"实时高度到达目标"才算举升完成
             while (GlobalValues.isClosing && AGVActionTimeOut && AGVModel.IsWalking)
             {
                 if (IsArrived() && PineMath.GetDifference(ForkHeight(), LiftHeight) <= PineMath.DifferenceHeight)
@@ -94,11 +104,13 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// 写入src高度
+        /// 写入src高度：先做下限（≤0 取 MinHeight）与上限（&gt;MaxHeight 取 MaxHeight）限幅，
+        /// 再写到 AGVStateServer.LiftAGVHeight_Set 由控制器执行。
         /// </summary>
-        /// <param name="LiftHeight"></param>
+        /// <param name="LiftHeight">请求的举升高度（mm）</param>
         private void LoadHeigth(float LiftHeight)
         {
+            // 非法高度按最小高度处理；超上限按最大高度截断
             if (LiftHeight <= 0) { LiftHeight = PineMath.MinHeight; }
             LiftHeight = LiftHeight > PineMath.MaxHeight ? PineMath.MaxHeight : LiftHeight;
             AGVModel.AGVStateServer.LiftAGVHeight_Set = LiftHeight;
@@ -106,9 +118,9 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// 读取src高度
+        /// 读取src高度：取举升机构的实时高度（mm）
         /// </summary>
-        /// <returns></returns>
+        /// <returns>当前实时举升高度</returns>
         public float ForkHeight()
         {
             return AGVModel.AGVStateServer.JackingHeight_Realtime;
@@ -116,10 +128,11 @@ namespace AGVDispatchingSystemPrism.Models
 
 
         /// <summary>
-        /// AGV物料检测18
+        /// AGV物料检测18：背板两路检测点 DI5、DI6 同时与期望状态一致才算通过；
+        /// 不通过时按 MaxMaxTime 间隔反复重试直到超时。
         /// </summary>
-        /// <param name="isExist"></param>
-        /// <returns></returns>
+        /// <param name="isExist">期望有货(true)/无货(false)</param>
+        /// <returns>true=DI5 与 DI6 均等于期望；false=检测超时</returns>
         public override bool MaterialDetection(bool isExist)
         {
             bool b = false;
@@ -127,8 +140,10 @@ namespace AGVDispatchingSystemPrism.Models
 
             while (GlobalValues.isClosing && AGVActionTimeOut && AGVModel.IsWalking)
             {
+                // 两路检测点分别与期望值比对
                 bool b1 = AGVModel.AGVStateServer?.BReadOnly_DI_5 == isExist ? true : false;
                 bool b2 = AGVModel.AGVStateServer?.BReadOnly_DI_6 == isExist ? true : false;
+                // 两路都满足才通过
                 if (b2 && b1)
                 {
                     b = true;
@@ -145,10 +160,10 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// 缓存架有货无货检测
+        /// 缓存架有货无货检测：只比对一路 DI3 与期望状态，超时未满足则返回 false。
         /// </summary>
-        /// <param name="isExist"></param>
-        /// <returns></returns>
+        /// <param name="isExist">期望有货(true)/无货(false)</param>
+        /// <returns>true=DI3 与期望一致；false=检测超时</returns>
         public override bool MaterialDetection02(bool isExist)
         {
             //取货前，检测di3触发同时关闭di4
@@ -174,10 +189,11 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// DI4开[true]/关[false]
+        /// DI4开[true]/关[false]：开动作写 60 号寄存器，关动作写 61 号寄存器，写入值固定为 4。
+        /// 直接返回写入结果，不做回读轮询。
         /// </summary>
-        /// <param name="isOpen"></param>
-        /// <returns></returns>
+        /// <param name="isOpen">true=闭合 DI4，false=断开 DI4</param>
+        /// <returns>true=写寄存器成功；false=写入失败</returns>
         public override bool DI4_OpenClose(bool isOpen)
         {
             bool b = false;
@@ -195,10 +211,10 @@ namespace AGVDispatchingSystemPrism.Models
 
 
         /// <summary>
-        /// 充电推杆动作【0复位/1伸/2缩】
+        /// 充电推杆动作【0复位/1伸/2缩】：举升式 AGV 无充电推杆，直接返回成功。
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
+        /// <param name="value">动作码（本车型忽略）</param>
+        /// <returns>恒为 true</returns>
         public override bool W_four123(int value)
         {
             bool b = true;

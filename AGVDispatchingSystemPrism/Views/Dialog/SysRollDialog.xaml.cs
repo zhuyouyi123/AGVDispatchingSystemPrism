@@ -16,10 +16,15 @@ using System.Windows.Shapes;
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
-    /// SysRollDialog.xaml 的交互逻辑
+    /// SysRollDialog.xaml 的视图（code-behind）。
+    /// 对应 ViewModel：SysRollDialogViewModel。本视图是新增/修改角色及其权限勾选项的对话框，
+    /// 由 Prism 对话框服务 ShowDialog 弹出时按命名约定自动装配 DataContext，因此 code-behind 不需要业务逻辑。
     /// </summary>
     public partial class SysRollDialog : UserControl
     {
+        /// <summary>
+        /// 构造函数：调用 InitializeComponent 加载 XAML 中定义的界面。
+        /// </summary>
         public SysRollDialog()
         {
             InitializeComponent();

@@ -8,9 +8,17 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 用户表（表 sysuserinfo）：WPF 客户端与 PDA 的登录账号。
+    /// password 保存的是 StringProcess.GetMD5String(用户名@密码) 的 MD5 小写串，不存明文；
+    /// sysrollinfoid 关联 SysRollInfo 决定权限，cardcode 为 PDA 扫码登录用的卡号。
+    /// </summary>
     [Table("sysuserinfo")]
     public class SysUserInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]
@@ -28,7 +36,7 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public string cardcode { get; set; }
         /// <summary>
-        /// 权限id
+        /// 权限id：关联 SysRollInfo.id
         /// </summary>
         public int sysrollinfoid { get; set; }
         /// <summary>

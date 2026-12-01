@@ -13,10 +13,20 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemInterface
 {
+    /// <summary>
+    /// 对外 HTTP 接口调用封装：向上层系统 POST/GET 报文，并把请求、响应都记入"接口日志记录"。
+    /// 所有方法都不抛异常——失败时通过返回值/出参告知调用方，避免把网络异常扩散到业务逻辑。
+    /// </summary>
     public class InterfaceUseClass
     {
+        /// <summary>
+        /// 接口日志（写入 "接口日志记录" 文件）
+        /// </summary>
         private LogClass LogClass { get; set; }
 
+        /// <summary>
+        /// 构造时创建日志对象
+        /// </summary>
         public InterfaceUseClass()
         {
             LogClass = new LogClass("接口日志记录");
@@ -25,10 +35,10 @@ namespace AGVDispatchingSystemInterface
         /// <summary>
         /// Post请求
         /// </summary>
-        /// <param name="url"></param>
-        /// <param name="value"></param>
-        /// <param name="strResult"></param>
-        /// <returns></returns>
+        /// <param name="url">目标接口地址</param>
+        /// <param name="value">请求体（JSON 字符串）</param>
+        /// <param name="strResult">输出参数：响应正文；失败时为错误描述</param>
+        /// <returns>true 返回 HTTP 200；false 状态码异常或发生异常（已记日志，不抛出）</returns>
         public bool WritePost(string url, string value, ref string strResult)
         {
             bool b = false;
@@ -66,9 +76,9 @@ namespace AGVDispatchingSystemInterface
         /// <summary>
         /// Get请求
         /// </summary>
-        /// <param name="url"></param>
-        /// <param name="strResult"></param>
-        /// <returns></returns>
+        /// <param name="url">目标接口地址（含查询参数）</param>
+        /// <param name="strResult">输出参数：响应正文；失败时为错误描述</param>
+        /// <returns>true 返回 HTTP 200；false 状态码异常或发生异常</returns>
         public bool WriteGet(string url, ref string strResult)
         {
             try

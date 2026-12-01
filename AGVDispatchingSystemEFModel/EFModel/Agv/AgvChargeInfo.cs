@@ -8,9 +8,16 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 充电站配置表（表 agvchargeinfo）：登记地图上的充电站点，
+    /// 电量低时调度按 maptype/areatype 就近把车派往 isenable=true 的充电站。
+    /// </summary>
     [Table("agvchargeinfo")]
     public class AgvChargeInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]

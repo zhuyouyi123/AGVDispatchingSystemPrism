@@ -8,9 +8,18 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 任务主表（表 taskinfo）：调度系统当前的"活动任务"，任务完成归档后会转存到 TaskHisInfo。
+    /// 一条任务 = 从 stationget（取料点）经 stationgetput（中转/取放点，可为 0）到 stationput（放料点）；
+    /// bindtaskid 指向与之绑定的后续任务；taskstate 对应 TaskStateEnum，isissued 表示是否已下发到车，
+    /// agvdevid 为执行该任务的车号，priority 为优先级（值越大越优先）。
+    /// </summary>
     [Table("taskinfo")]
     public class TaskInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]
@@ -101,7 +110,7 @@ namespace AGVDispatchingSystemEFModel
         public string devidput { get; set; }
 
         /// <summary>
-        /// 任务状态
+        /// 任务状态：取值对应 TaskStateEnum（0 等待中 / 1 执行中 / 2 取料完成 / 3 任务完成 / 99 放弃）
         /// </summary>
         public int taskstate { get; set; }
 
@@ -151,7 +160,7 @@ namespace AGVDispatchingSystemEFModel
         public string finishtime { get; set; }
 
         /// <summary>
-        /// 是否可以下发
+        /// 是否可以下发（true 已下发 / false 待下发）
         /// </summary>
         public bool isissued { get; set; }
 
@@ -160,6 +169,12 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public string remark { get; set; }
 
+        /// <summary>
+        /// 浅拷贝任务：只复制任务"定义"相关字段（任务号/类型/起终点/设备/创建时间/备注），
+        /// 不复制状态、执行车、各时间点等运行期字段——用于把一条任务模板另存为新任务，
+        /// 新任务的 taskstate 默认为 0（等待中）、agvdevid 默认为 0（未分配车）。
+        /// </summary>
+        /// <returns>新建的任务对象（未写入数据库，需调用方 Insert）</returns>
         public TaskInfo Clone()
         {
             TaskInfo taskInfo = new TaskInfo()
@@ -183,6 +198,12 @@ namespace AGVDispatchingSystemEFModel
             return taskInfo;
         }
 
+        /// <summary>
+        /// 转换为历史任务对象：把当前任务的全部字段（含状态、执行车、各时间点）搬到 TaskHisInfo，
+        /// 任务完成后调用，随后通常与"从 TaskInfo 删除该行"一起放入同一个事务，实现"归档 + 清理"。
+        /// 注意 isplug（插拔轴）在历史表中未被赋值。
+        /// </summary>
+        /// <returns>对应的历史任务对象（未写入数据库，需调用方 Insert）</returns>
         public TaskHisInfo GetHisTaskInfo()
         {
             TaskHisInfo hisTaskInfo = new TaskHisInfo()

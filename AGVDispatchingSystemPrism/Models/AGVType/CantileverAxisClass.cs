@@ -11,14 +11,27 @@ using System.Windows.Media.Media3D;
 namespace AGVDispatchingSystemPrism.Models
 {
     /// <summary>
-    ///悬臂轴AGV
+    /// 悬臂轴AGV（对应 AGVTypeEnum.CantileverAxisAGV = 7）。
+    /// 专有能力：用可伸缩的悬臂轴穿入卷筒内孔完成取放，因此动作序列为
+    /// "复位 → 写目标高度 → 推杆前进/后退"，靠第 123 号动作码与到位信号确认。
+    /// 典型场景：卷筒（纸卷、膜卷）立库/产线的穿轴取放。
+    /// 注意：本文件内所有 override 实现（举升、复位、推杆前进/后退、缓慢下降等）目前整段被注释停用，
+    /// 即该车型暂时沿用基类默认行为（相关动作返回 false），保留代码仅作参考。
     /// </summary>
     public class CantileverAxisClass : AGVSuperClass
     {
+        /// <summary>
+        /// 构造函数：绑定悬臂轴 AGV 的模型实例
+        /// </summary>
+        /// <param name="aGVModel">AGV 运行模型</param>
         public CantileverAxisClass(AGVModel aGVModel) : base(aGVModel)
         {
         }
         #region
+        // 以下为悬臂轴车型的历史实现（已整体注释停用）：
+        // 物料检测读 121；举升时把高度写 119、再用 109(运行中)/113(反馈高度) 回读确认；
+        // 推杆动作统一写 123 号动作码：2=前进、3=后退、4=缓慢下降，反馈用 124/125 到位点。
+        // 停用后不参与编译，仅供后续恢复时参考。
         ///// <summary>
         ///// 物料检测
         ///// </summary>

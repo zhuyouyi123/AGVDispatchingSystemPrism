@@ -31,11 +31,11 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public int materialtype { get; set; }   
         /// <summary>
-        /// 缓存架表id
+        /// 缓存架表id：关联 AgvLocationInfo.id，表示该物料当前放在哪个库位/缓存架
         /// </summary>
         public int agvlocationinfoid { get; set; }
         /// <summary>
-        /// 创建时间
+        /// 创建时间，默认取当前系统时间（格式 yyyyMMddHHmmssfff）
         /// </summary>
         public string createtime { get; set; } = StringProcess.NowTime;
         /// <summary>

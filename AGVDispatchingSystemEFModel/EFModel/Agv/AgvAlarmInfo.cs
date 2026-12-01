@@ -8,9 +8,16 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// AGV 故障码字典表（表 agvalarminfo）：维护车体上报故障码与中文说明的对应关系，
+    /// 用于把 AgvAlarmRecordInfo 中记录的数字故障码翻译成可读文本。
+    /// </summary>
     [Table("agvalarminfo")]
     public class AgvAlarmInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]

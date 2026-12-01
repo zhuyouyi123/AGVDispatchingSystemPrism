@@ -7,21 +7,39 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemPrism.Common
 {
+    /// <summary>
+    /// 任务超时判定结果：把某个任务、它允许的超时秒数以及是否已超时的判定结果打包在一起，
+    /// 供调度线程在处理任务时做超时检查与告警。
+    /// </summary>
     public class TaskTimeOutClass
     {
+        /// <summary>被检查的任务实体</summary>
         public TaskInfo taskInfo {  get; set; }
+        /// <summary>允许的超时时长（秒），与任务执行/创建时间比较</summary>
         public int tasktimeout { get; set; }
+        /// <summary>判定结果：true 表示已超时</summary>
         public bool istimeout { get; set; }
     }
 
+    /// <summary>
+    /// 任务动作描述：描述一个可执行动作的名称、类型编码与中文说明，
+    /// 用于界面展示或动作配置下拉。
+    /// </summary>
     public class TaskActionClass
     {
+        /// <summary>动作名称</summary>
         public string actionname {  get; set; }
+        /// <summary>动作类型编码</summary>
         public int actiontype { get; set; }
+        /// <summary>动作中文描述</summary>
         public string actiondes { get; set; }
     }
 
 
+    /// <summary>
+    /// 任务历史记录：一条已完成/已结束任务的各关键信息快照，
+    /// 用于任务历史列表展示与导出。
+    /// </summary>
     public class TaskHisClass
     {
         /// <summary>

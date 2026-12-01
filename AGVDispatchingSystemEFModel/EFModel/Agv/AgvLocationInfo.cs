@@ -8,9 +8,18 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 库位/缓存架配置表（表 agvlocationinfo）：缓存架空托、满托的存放位置及其取放点位。
+    /// station 为缓存架站点，points 为用 ";" 分隔的点位号串、pointscount 为其数量（二者由后台维护，需保持一致）；
+    /// devid 为缓存架设备编号，devid_bind 记录其绑定的车/设备，msg 保存当前状态提示信息。
+    /// 与 TaskMaterialInfo.agvlocationinfoid 关联，用于判断某个库位上放的是什么物料。
+    /// </summary>
     [Table("agvlocationinfo")]
     public class AgvLocationInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]
@@ -20,6 +29,9 @@ namespace AGVDispatchingSystemEFModel
         /// 设备编号
         /// </summary>
         public string devid { get; set; }
+        /// <summary>
+        /// 绑定的设备编号（缓存架与车/设备绑定关系）
+        /// </summary>
         public string devid_bind { get; set; }
 
      
@@ -74,12 +86,12 @@ namespace AGVDispatchingSystemEFModel
         public decimal endheight { get; set; }
 
         /// <summary>
-        /// 点位汇总
+        /// 点位汇总：多个点位号用 ";" 分隔的字符串，由 StringProcess.Split 解析
         /// </summary>
         public string points { get; set; }
 
         /// <summary>
-        /// 点位数量
+        /// 点位数量：应与 points 中的点位个数一致，用于校验配置是否完整
         /// </summary>
         public int pointscount { get; set; }
 

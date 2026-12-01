@@ -8,9 +8,17 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// AGV 车辆配置表（表 agvinfo）：调度系统里每台车一条记录。
+    /// devid 为车号（调度内部唯一编号），agvip/端口等构成与车体通讯的三套 API 地址（控制、导航、其他），
+    /// agvtype 决定用哪种 AGV 车型逻辑（对应 AGVTypeEnum），maptype/areatype 表示车所属地图与作业区域。
+    /// </summary>
     [Table("agvinfo")]
     public class AgvInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]
@@ -40,7 +48,7 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public int otherapi { get; set; } = 19210;
         /// <summary>
-        /// AGV类型
+        /// AGV类型：取值对应 AGVTypeEnum（辊筒/举升/牵引/地牛/堆垛…）
         /// </summary>
         public int agvtype { get; set; }
         /// <summary>

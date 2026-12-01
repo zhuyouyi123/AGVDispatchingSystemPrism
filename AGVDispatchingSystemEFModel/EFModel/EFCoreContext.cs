@@ -8,15 +8,31 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// AGV 调度系统的 EF6 数据库上下文。
+    /// 每张业务表对应一个 DbSet，分 Hardware（PLC/点位）、Sys（系统配置）、Agv（车辆与地图）、Task（任务）四组。
+    /// 仓储层 EFServiceBase 每次操作都会新建一个本类实例（短生命周期，用完即释放），不做跨操作复用。
+    /// </summary>
     public class EFCoreContext : DbContext
     {
+        /// <summary>
+        /// 使用 App.config / Web.config 中名为 AGVEFDbModel 的连接字符串创建上下文
+        /// </summary>
         public EFCoreContext() : base("name=AGVEFDbModel")
         {
         }
 
+        /// <summary>
+        /// 使用指定的连接字符串创建上下文（便于测试或切换库）
+        /// </summary>
+        /// <param name="strconn">完整连接字符串</param>
         public EFCoreContext(string strconn) : base(strconn)
         {
         }
+        /// <summary>
+        /// 模型构建入口，当前全部使用实体上的 [Table]/[Key]/[Column] 特性映射，无需在此追加 Fluent 配置
+        /// </summary>
+        /// <param name="modelBuilder">EF 模型构建器</param>
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

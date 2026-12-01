@@ -12,9 +12,16 @@ using System.Windows.Documents;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 首页地图上的"AGV 车辆"图元 ViewModel（对应 AGVView）。
+    /// 每个启用的 AGV 对应一个本对象，显示在画布上并响应点击/右键菜单，是操作单台车最直接的入口：
+    /// 启停通讯、启停任务、完成/放弃任务、查看日志、解除低电量，以及辊筒/挡块/自动门/充电刷等手动调试指令。
+    /// 车辆位置与配色由基类 BaseMinViewModelTemplate 维护，业务数据与动作实现在 AGVModel 与 AGVSuperClass 中。
+    /// </summary>
     public class AGVViewModel:BaseMinViewModelTemplate
     {
        
+        /// <summary>弹窗服务，用于弹出 AGV 日志等对话框</summary>
         public readonly IDialogService dialogService;
         public DelegateCommand StartServerCommand { get; set; }
         public DelegateCommand StopServerCommand { get; set; }
@@ -113,6 +120,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         /// </summary>
         public DelegateCommand CloseMid_Command { get; set; }
 
+        /// <summary>备用调试指令（写 123 号寄存器＝7，门类动作的第 7 号指令）</summary>
         public DelegateCommand Command7 { get; set; }
 
 
@@ -160,7 +168,14 @@ namespace AGVDispatchingSystemPrism.ViewModels
         public DelegateCommand CloseGreenLight1Command { get; set; }
         #endregion
 
+        /// <summary>该图元对应的 AGV 运行时模型，几乎所有操作的真正实现都在它身上</summary>
         public AGVModel AGVModel { get; set; }       
+
+        /// <summary>
+        /// 构造函数：把各个按钮/菜单项对应的 DelegateCommand 与处理方法绑定起来。
+        /// 注意只需绑定，不含业务逻辑；图元的显示状态由外部数据刷新驱动。
+        /// </summary>
+        /// <param name="dialogService">弹窗服务</param>
         public AGVViewModel(IDialogService dialogService)
         {
             this.dialogService = dialogService;
@@ -215,6 +230,9 @@ namespace AGVDispatchingSystemPrism.ViewModels
     
 
 
+        /// <summary>
+        /// 关闭订单/结束当前流程：需 loginmanagement 权限，调用车型业务对象的重置(Reset)清掉当前执行状态。
+        /// </summary>
         private void CloseOrder()
         {
             try
@@ -227,6 +245,9 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 GrowlModel.Error($"手动放弃AGV任务执行出现错误：{ex.Message}!");
             }
         }
+        /// <summary>
+        /// 解除低电量锁：需 loginmanagement 权限，清除该车因低电量被禁止接任务的状态。
+        /// </summary>
         private void ReleaseLowBattery()
         {
             if (!GlobalValues.RollEntity.loginmanagement) { GrowlModel.Warning("当前用户没有登录权限！"); return; }
@@ -286,7 +307,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        ///停止任务搜索
+        /// 停止该车执行任务：需 loginmanagement 权限，将车辆置为停止状态，不再继续当前任务流程。
         /// </summary>
         /// <exception cref="NotImplementedException"></exception>
         private void Stop()
@@ -303,7 +324,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 启动任务搜索
+        /// 启动该车任务执行：需 loginmanagement 权限，让车辆恢复"可接任务/继续任务"的状态。
         /// </summary>
         /// <exception cref="NotImplementedException"></exception>
         private void Start()
@@ -319,7 +340,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
             }
         }
         /// <summary>
-        ///关闭服务
+        /// 关闭服务：需 loginmanagement 权限，先停任务再断开该车的通讯服务连接。
         /// </summary>
         /// <exception cref="NotImplementedException"></exception>
         private void StopServer()
@@ -337,7 +358,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 启动服务
+        /// 启动服务：需 loginmanagement 权限，建立该车的通讯服务（AGVStateServer）连接线程。
         /// </summary>
         /// <exception cref="NotImplementedException"></exception>
         private void StartServer()
@@ -356,7 +377,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
    
 
         /// <summary>
-        /// 复位门
+        /// 复位门：向 123 号寄存器写 0。需 agvmanagement 权限。
         /// </summary>
         private void Restoration_Door()
         {
@@ -456,6 +477,9 @@ namespace AGVDispatchingSystemPrism.ViewModels
             }
         }
 
+        /// <summary>
+        /// 备用门指令：向 123 号寄存器写 7。需 agvmanagement 权限。
+        /// </summary>
         private void Door7()
         {
             if (!GlobalValues.RollEntity.agvmanagement) { GrowlModel.Error($"无操作权限"); return; }
@@ -469,7 +493,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
 
 
         /// <summary>
-        /// 复位充电推杆
+        /// 复位充电刷（推杆）：向 122 号寄存器写 0。需 agvmanagement 权限。
         /// </summary>
         private void Restoration_Brush()
         {

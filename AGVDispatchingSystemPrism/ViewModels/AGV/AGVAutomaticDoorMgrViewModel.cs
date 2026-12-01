@@ -12,13 +12,26 @@ using System.Windows;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 自动门管理页面（对应 agvautomaticdoorinfo 表）。
+    /// 维护自动门设备编号、开/关门 PLC 点位等配置，供 AGV 通过门区时联动开门。
+    /// 打开页面即刷新列表；支持按设备编号搜索、单元格编辑、新增/复制/删除。
+    /// 左上角图标按钮：刷新(BtnOne)、复制(BtnTwo)、新增(BtnThree)、删除(BtnFour)；搜索框走 BtnEleven。
+    /// </summary>
     public class AGVAutomaticDoorMgrViewModel : BaseViewModel<AgvAutomaticDoorInfo>
     {
+        /// <summary>
+        /// 构造函数：基类绑定各按钮命令，并在页面首次创建时立即调用 BtnOne 加载全部自动门配置。
+        /// </summary>
         public AGVAutomaticDoorMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
             BtnOne();
         }
 
+        /// <summary>
+        /// 搜索框(BtnEleven)：按输入的门设备编号精确查询 agvautomaticdoorinfo；
+        /// 输入非法整数时回退调用 BtnOne 刷新全部数据。
+        /// </summary>
         public override void BtnEleven(object obj)
         {
             string value = $"{obj}";
@@ -33,6 +46,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 }
                 else
                 {
+                    // 非数字无法匹配设备编号，退回全量刷新
                     BtnOne();
                 }
             }
@@ -43,7 +57,8 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 任务删除
+        /// 删除按钮(BtnFour)：删除当前选中的自动门配置。
+        /// 先校验删除权限与选中行，再弹 PopUpDialog 确认，确认后删除并刷新列表。
         /// </summary>
         public override void BtnFour()
         {

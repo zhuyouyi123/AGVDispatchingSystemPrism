@@ -14,17 +14,26 @@ using System.Windows;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 任务信息管理 ViewModel（对应 TaskMgrView，"Task-任务信息"菜单）。
+    /// 管理 TaskInfo 任务主表，是调度系统里最核心的数据：任务号、任务类型(TaskTypeEnum)、
+    /// 任务状态(TaskStateEnum：等待/执行中/取料完成/完成/放弃)等。支持按任务号模糊查询、删除任务。
+    /// 单元格直接编辑的保存由 TaskMgrView 触发 DataGrid_CellEditEnding → DataGrid_CellEditEnding() 完成。
+    /// </summary>
     public class TaskMgrViewModel : BaseViewModel<TaskInfo>
     {
+        /// <summary>
+        /// 构造函数：注入服务后立即刷新任务列表。
+        /// </summary>
         public TaskMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
             BtnOne();
         }
 
         /// <summary>
-        /// 任务号搜索
+        /// 按钮十一：任务号搜索。按传入关键字对 taskid 做模糊匹配（Contains），结果直接替换当前列表。
         /// </summary>
-        /// <param name="obj"></param>
+        /// <param name="obj">搜索框输入的任务号关键字</param>
         public override void BtnEleven(object obj)
         {
             lock ("BtnEleven")
@@ -45,7 +54,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 任务删除
+        /// 按钮四：删除选中任务。需 datadeletemanagement 权限，删除前弹出确认框，确认后交由任务处理模型删除并刷新列表。
         /// </summary>
         public override void BtnFour()
         {

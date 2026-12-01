@@ -16,10 +16,15 @@ using System.Windows;
 namespace AGVDispatchingSystemPrism
 {
     /// <summary>
-    /// App.xaml 的交互逻辑
+    /// 应用程序入口（App.xaml 的交互逻辑），继承 Prism 的 PrismApplication。
+    /// 负责单实例校验、创建主窗口 Shell、以及向 Prism 容器注册所有可导航页面与对话框，
+    /// 注册后 MainViewModel 才能用字符串（如 "TaskMgrView"）进行区域导航。
     /// </summary>
     public partial class App : PrismApplication
     {
+        /// <summary>
+        /// 启动前先检查是否已有同类进程在运行，防止重复打开导致两套调度逻辑同时写库/抢 PLC。
+        /// </summary>
         protected override void OnStartup(StartupEventArgs e)
         {
             if (AppInstance())
@@ -33,6 +38,9 @@ namespace AGVDispatchingSystemPrism
             }
         }
 
+        /// <summary>
+        /// 判断是否存在同名进程（含自身）。返回 true 表示已有一个实例在运行。
+        /// </summary>
         bool AppInstance()
         {
             Process[] MyProcesses = Process.GetProcesses();
@@ -47,12 +55,20 @@ namespace AGVDispatchingSystemPrism
             }
             return (i > 1) ? true : false;
         }
+        /// <summary>
+        /// 创建程序主窗口（Shell）：由容器解析 MainView，其 DataContext 会自动绑定 MainViewModel。
+        /// </summary>
         protected override Window CreateShell()
         {
             return Container.Resolve<MainView>();
         }
       
 
+        /// <summary>
+        /// 注册所有页面与对话框：
+        /// RegisterForNavigation 注册的 View 才能被区域导航（名称即类名）；
+        /// RegisterDialog 注册的对话框才能通过 dialogService.ShowDialog("名称") 弹出。
+        /// </summary>
         protected override void RegisterTypes(IContainerRegistry containerRegistry)
         {
             containerRegistry.RegisterForNavigation<HomeView>();

@@ -10,7 +10,8 @@ namespace AGVDispatchingSystemPrism.ViewModels
 {
 
     /// <summary>
-    /// 消息确认弹窗ViewModel
+    /// 通用消息确认弹窗：被各管理页面的"删除/清空/下发"等危险操作调用（ShowDialog("PopUpDialog", ...)）。
+    /// 通过参数 PromptText 显示提示内容、Title 显示标题；用户点确认返回 OK，调用方再执行真正业务；点取消返回 No。
     /// </summary>
     public class PopUpDialogViewModel : BaseDialogModel
     {
@@ -74,7 +75,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 重写取消按钮命令
+        /// 重写取消按钮：关闭弹窗并返回 ButtonResult.No，调用方据此判定用户放弃操作。
         /// </summary>
         public override void btn1()
         {
@@ -82,7 +83,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 重写确认按钮命令
+        /// 重写确认按钮：关闭弹窗并返回 ButtonResult.OK，调用方在回调中执行实际的增删改。
         /// </summary>
         public override void btn2()
         {
@@ -90,7 +91,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 重写第三个按钮命令
+        /// 第三个按钮：本通用提示弹窗不使用，留空不做任何处理。
         /// </summary>
         public override void btn3()
         {

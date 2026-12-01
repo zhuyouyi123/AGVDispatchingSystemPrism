@@ -8,8 +8,9 @@ using System.Windows.Threading;
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
-    /// HomeView.xaml 的交互逻辑
-    /// 首页地图：滚轮以光标为中心缩放，左键拖动平移，双击整图居中
+    /// 首页看板视图，对应 HomeViewModel。
+    /// 首页地图：滚轮以光标为中心缩放，左键拖动平移，双击整图居中；
+    /// 地图图层内的 AGV/设备/自动门图元由 HomeViewModel 提供的图元集合经数据模板绘制，本类只处理地图的缩放与平移交互。
     /// </summary>
     public partial class HomeView : UserControl
     {
@@ -31,6 +32,9 @@ namespace AGVDispatchingSystemPrism.Views
 
         #endregion
 
+        /// <summary>
+        /// 构造函数：调用 InitializeComponent 加载 XAML 中定义的界面。
+        /// </summary>
         public HomeView()
         {
             InitializeComponent();

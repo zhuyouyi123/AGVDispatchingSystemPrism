@@ -8,9 +8,17 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// AGV 区域配置表（表 agvareatypeinfo）：一个区域对应一个班组的作业范围，
+    /// 记录该区域参与的任务类型（tasktype1~7）以及这些任务对应的目标区域（areatype1~6），
+    /// 调度分配任务时按 AgvInfo.areatype 找到本表，再按任务类型决定站点取放策略。
+    /// </summary>
     [Table("agvareatypeinfo")]
     public class AgvAreaTypeInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]
@@ -88,7 +96,7 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public int automatictype { get; set; }
         /// <summary>
-        /// 自动刷新类型2
+        /// 备注说明
         /// </summary>
      
         public string remark { get; set; }

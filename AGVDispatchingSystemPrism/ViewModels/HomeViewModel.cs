@@ -15,13 +15,28 @@ using System.Windows;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 首页看板 ViewModel（对应 HomeView）。
+    /// 首页不是表格管理页，而是把地图上的各类"图元"组装成一个集合：地图底图(MAPViewModel)、
+    /// AGV 图标(AGVViewModel)、充电站/休息站(DeviceViewModel)、自动门(AutomaticDoorViewModel)。
+    /// 这些图元都继承 BaseMinViewModelTemplate，统一放入 Lists，由 HomeView 用 ItemsControl 按类型套用数据模板绘制。
+    /// 同时负责按 AGV 车型创建对应的业务对象(AGVSuperClass)，并把站点刷新任务注册到任务处理模型。
+    /// </summary>
     public class HomeViewModel : BaseViewModel<BaseMinViewModelTemplate>
     {
+        /// <summary>
+        /// 构造函数：注入 Prism 的区域管理器与弹窗服务，随后立即装配首页所有图元。
+        /// </summary>
+        /// <param name="regionManager">Prism 区域管理器（首页本身不做区域导航，交由基类保存）</param>
+        /// <param name="dialogService">弹窗服务，会透传给 AGV/自动门等图元，供其弹右键菜单对话框</param>
         public HomeViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
             InitHomeVM();
         }
 
+        /// <summary>
+        /// 首页图元装配入口：依次加载地图、AGV、休息/充电站、自动门。
+        /// </summary>
         private void InitHomeVM()
         {
             //加载地图   
@@ -65,9 +80,11 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     {
                         AGVModel = agvmodel,
                         DeviceID = $"{agvinfo.devid}",
+                        //启动时先按序号横向排开占个位，真实位置会由站点坐标实时刷新
                         Location = new Point(200 + 30 * index, 60)
                     };
                     agvmodel.AGVViewModel = agvvm;
+                    //路径图元必须先于 AGV 图元加入集合，保证画布上路径在下、车辆在上
                     Lists.Add(agvmodel.PathViewModel);
                     Lists.Add(agvmodel.AGVViewModel);
                     agvmodel.logclass.Push($"AGV对象-{agvinfo.devid}已加载");
@@ -79,11 +96,19 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 GrowlModel.Error($"加载AGV图标报错：{ex.Message}!");
             }
         }
+        /// <summary>
+        /// 按 AGV 车型(AGVTypeEnum)创建对应的业务子类实例（举升/牵引/地牛/堆垛等）。
+        /// 每个子类封装该车型特有的动作与设备占用逻辑，AGVModel 后续的任务执行都委托给它。
+        /// </summary>
+        /// <param name="agvtype">数据库 agvinfo.agvtype 字段，对应 AGVTypeEnum</param>
+        /// <param name="agvmodel">该 AGV 的运行时模型，会反向注入到业务子类中</param>
+        /// <returns>对应车型的业务对象；未知类型返回 null</returns>
         private AGVSuperClass GetAGVSuperClass(int agvtype,AGVModel agvmodel)
         {
             AGVSuperClass aGVSuperClass = null;
             try
             {
+                //按车型枚举分派，每种车型对应一套独立的动作实现
                 switch((AGVTypeEnum)agvtype)
                 {
                     case AGVTypeEnum.LiftAGV:
@@ -124,7 +149,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
 
 
         /// <summary>
-        /// 加载加载休息站和充电站
+        /// 加载休息站和充电站图元：先查休息站(AgvRestInfo)再查充电站(AgvChargeInfo)，都走同一套图元创建逻辑。
         /// </summary>
         private void LoadRestorChargeVM()
         {
@@ -141,6 +166,12 @@ namespace AGVDispatchingSystemPrism.ViewModels
             }
         }
 
+        /// <summary>
+        /// 创建休息站图元：为每个休息站生成 DeviceModel + DeviceViewModel，并登记一条"回休息站"任务。
+        /// </summary>
+        /// <param name="devices">休息站配置集合（AgvRestInfo）</param>
+        /// <param name="y">图元在首页画布上的初始 Y 坐标（休息站与充电站分行摆放）</param>
+        /// <param name="deviceTypeEnum">设备类型，决定图元配色/图标</param>
         private void LoadDevices(IEnumerable<AgvRestInfo> devices, int y = 90, DeviceTypeEnum deviceTypeEnum = DeviceTypeEnum.AGVRest)
         {
             int index = 0;
@@ -170,6 +201,12 @@ namespace AGVDispatchingSystemPrism.ViewModels
             }
         }
 
+        /// <summary>
+        /// 创建充电站图元：为每个充电站生成 DeviceModel + DeviceViewModel，并登记一条"去充电"任务。
+        /// </summary>
+        /// <param name="devices">充电站配置集合（AgvChargeInfo）</param>
+        /// <param name="y">图元在首页画布上的初始 Y 坐标</param>
+        /// <param name="deviceTypeEnum">设备类型，决定图元配色/图标</param>
         private void LoadDevices(IEnumerable<AgvChargeInfo> devices, int y = 120, DeviceTypeEnum deviceTypeEnum = DeviceTypeEnum.AGVCharger)
         {
             int index = 0;

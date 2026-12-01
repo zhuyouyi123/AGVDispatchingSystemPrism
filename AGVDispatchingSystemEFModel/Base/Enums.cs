@@ -182,12 +182,21 @@ namespace AGVDispatchingSystemEFModel
     /// </summary>
     public enum WalkDirection
     {
+        /// <summary>
+        /// 默认不设置，由车体自行决定
+        /// </summary>
         [Description("默认不设置")]
         defaultWalk = 0,
 
+        /// <summary>
+        /// 正走（车头朝前行驶）
+        /// </summary>
         [Description("正走")]
         forward = 1,
 
+        /// <summary>
+        /// 倒走（车尾朝前行驶）
+        /// </summary>
         [Description("倒走")]
         backward = 2
     }
@@ -239,11 +248,23 @@ namespace AGVDispatchingSystemEFModel
     /// </summary>
     public enum PineSizeType
     {
+        /// <summary>
+        /// 未知尺寸
+        /// </summary>
         Unknow,
+        /// <summary>
+        /// 小尺寸
+        /// </summary>
         Small = 99,
+        /// <summary>
+        /// 大尺寸
+        /// </summary>
         Big = 999,
     }
 
+    /// <summary>
+    /// 站点动作流程方向枚举（拆包区与输送线之间的两个方向）
+    /// </summary>
     public enum ActionTypeTwoEnum
     {
         /// <summary>
@@ -786,6 +807,9 @@ namespace AGVDispatchingSystemEFModel
     /// </summary>
     public enum AGVActionEnum
     {
+        /// <summary>
+        /// AGV 点位下降（放货）
+        /// </summary>
         [Description("1-**AGV点位下降**")]
         AGVFetch = 1,
 
@@ -902,10 +926,19 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         [Description("【中复室外agv】左门开")]
         LeftDoorOpen=35,
+        /// <summary>
+        /// 【中复室外agv】左门开到位信号
+        /// </summary>
         [Description("【中复室外agv】左门开到位")]
         LeftDoorOpenOK,
+        /// <summary>
+        /// 【中复室外agv】左门关闭
+        /// </summary>
         [Description("【中复室外agv】左门关闭")]
         LeftDoorClose,
+        /// <summary>
+        /// 【中复室外agv】左门关闭到位信号
+        /// </summary>
         [Description("【中复室外agv】左门关闭到位")]
         LeftDoorCloseOK,
         /// <summary>
@@ -913,10 +946,19 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         [Description("【中复室外agv】右门开")]
         RightDoorOpen = 40,
+        /// <summary>
+        /// 【中复室外agv】右门开到位信号
+        /// </summary>
         [Description("【中复室外agv】右门开到位")]
         RightDoorOpenOK,
+        /// <summary>
+        /// 【中复室外agv】右门关闭
+        /// </summary>
         [Description("【中复室外agv】右门关闭")]
         RightDoorClose,
+        /// <summary>
+        /// 【中复室外agv】右门关闭到位信号
+        /// </summary>
         [Description("【中复室外agv】右门关闭到位")]
         RightDoorCloseOK,
         /// <summary>
@@ -924,10 +966,19 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         [Description("【中复室外agv】中间门开")]
         MiddleDoorOpen = 45,
+        /// <summary>
+        /// 【中复室外agv】中间门开到位信号
+        /// </summary>
         [Description("【中复室外agv】中间门开到位")]
         MiddleDoorOpenOK,
+        /// <summary>
+        /// 【中复室外agv】中间门关闭
+        /// </summary>
         [Description("【中复室外agv】中间门关闭")]
         MiddleDoorClose,
+        /// <summary>
+        /// 【中复室外agv】中间门关闭到位信号
+        /// </summary>
         [Description("【中复室外agv】中间门关闭到位")]
         MiddleDoorCloseOK,
         /// <summary>
@@ -935,6 +986,9 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>   
         [Description("【中复室外agv】7关所有门且升阻挡")]     
         door_7,
+        /// <summary>
+        /// 【中复室外agv】复位门信号
+        /// </summary>
         [Description("【中复室外agv】复位门信号")]
         ResetDoor = 50,         
         /// <summary>
@@ -972,8 +1026,14 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         [Description("【中复立库输送线】AGV申请取货,等待允许-申请1")]
         AGV_ApplyGet_1,
+        /// <summary>
+        /// 【中复立库输送线】AGV申请取货，等待允许（第2路）
+        /// </summary>
         [Description("【中复立库输送线】AGV申请取货,等待允许-申请2")]
         AGV_ApplyGet_2,
+        /// <summary>
+        /// 【中复立库输送线】AGV申请取货，等待允许（第3路）
+        /// </summary>
         [Description("【中复立库输送线】AGV申请取货,等待允许-申请3")]
         AGV_ApplyGet_3,
         /// <summary>
@@ -981,8 +1041,14 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         [Description("【中复立库输送线】AGV取货完成,等待反馈-1")]
         AGV_GetFinish_1,
+        /// <summary>
+        /// 【中复立库输送线】AGV取货完成，等待反馈（第2路）
+        /// </summary>
         [Description("【中复立库输送线】AGV取货完成,等待反馈-2")]
         AGV_GetFinish_2,
+        /// <summary>
+        /// 【中复立库输送线】AGV取货完成，等待反馈（第3路）
+        /// </summary>
         [Description("【中复立库输送线】AGV取货完成,等待反馈-3")]
         AGV_GetFinish_3, 
         /// <summary>
@@ -990,12 +1056,19 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         [Description("【中复立库输送线】 取货PLC信号复位")]
         AGV_GetReset,
-        /// 【中复立库输送线】AGV申请放空货,等待允许-申请1
+        /// <summary>
+        /// 【中复立库输送线】AGV申请放空货，等待允许（第1路）
         /// </summary>
         [Description("【中复立库输送线】AGV申请放空货,等待允许-申请1")]
         AGV_ApplyPut_1,
+        /// <summary>
+        /// 【中复立库输送线】AGV申请放空货，等待允许（第2路）
+        /// </summary>
         [Description("【中复立库输送线】AGV申请放空货,等待允许-申请2")]
         AGV_ApplyPut_2,
+        /// <summary>
+        /// 【中复立库输送线】AGV申请放空货，等待允许（第3路）
+        /// </summary>
         [Description("【中复立库输送线】AGV申请放空货,等待允许-申请3")]
         AGV_ApplyPut_3,
         /// <summary>
@@ -1003,8 +1076,14 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         [Description("【中复立库输送线】AGV放空货完成,等待反馈-1")]
         AGV_PutFinish_1,
+        /// <summary>
+        /// 【中复立库输送线】AGV放空货完成，等待反馈（第2路）
+        /// </summary>
         [Description("【中复立库输送线】AGV放空货完成,等待反馈-2")]
         AGV_PutFinish_2,
+        /// <summary>
+        /// 【中复立库输送线】AGV放空货完成，等待反馈（第3路）
+        /// </summary>
         [Description("【中复立库输送线】AGV放空货完成,等待反馈-3")]
         AGV_PutFinish_3,
         /// <summary>
@@ -1112,14 +1191,29 @@ namespace AGVDispatchingSystemEFModel
         #endregion
 
         #region 【背负车立库输送线】申请PLC
+        /// <summary>
+        /// 【背负车立库输送线】申请PLC取货，等待允许
+        /// </summary>
         [Description("【背负车立库输送线】申请PLC取,等待允许")]
         AGV_ApplyGet,
+        /// <summary>
+        /// 【背负车立库输送线】取货完成，等待PLC反馈
+        /// </summary>
         [Description("【背负车立库输送线】取完成,等待PLC反馈")]
         AGV_GetFinish,
+        /// <summary>
+        /// 【背负车立库输送线】申请PLC放货，等待允许
+        /// </summary>
         [Description("【背负车立库输送线】申请PLC放,等待允许")]
         AGV_ApplyPut,
+        /// <summary>
+        /// 【背负车立库输送线】放货完成，等待PLC反馈
+        /// </summary>
         [Description("【背负车立库输送线】放完成,等待PLC反馈")]
         AGV_PutFinish,
+        /// <summary>
+        /// 【背负车立库输送线】复位已写入的PLC信号
+        /// </summary>
         [Description("【背负车立库输送线】复位写入的PLC信号")]
         AGV_PutReset_BeiFu,
         #endregion

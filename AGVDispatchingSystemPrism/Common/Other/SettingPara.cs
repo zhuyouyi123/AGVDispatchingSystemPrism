@@ -7,6 +7,11 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemPrism.Common
 {
+    /// <summary>
+    /// 系统参数配置（单例，通过 GlobalValues.GetSetting() 获取）。
+    /// 包含地图缩放/偏移、下发站点数量差、各类超时、电量/温度阈值、辊道 IO 点号等运行参数；
+    /// Save/LoadSetting 通过反射把属性与 SysConfigurationInfo 表做双向映射持久化。
+    /// </summary>
     public class SettingPara
     {
         /// <summary>
@@ -25,12 +30,12 @@ namespace AGVDispatchingSystemPrism.Common
         public float StationProportionY { get; set; } = 8;
 
         /// <summary>
-        /// X轴放大的倍数
+        /// X 轴方向的地图偏移量（换算画布坐标时先加上它再缩放）
         /// </summary>
         public float OffsetX { get; set; } = 0;
 
         /// <summary>
-        /// Y轴放大的倍数
+        /// Y 轴方向的地图偏移量（换算画布坐标时先做 OffsetY - y）
         /// </summary>
         public float OffsetY { get; set; } = 0;
 
@@ -130,6 +135,9 @@ namespace AGVDispatchingSystemPrism.Common
         /// </summary>
         public double DistanceDifference { get; set; } = 0;
 
+        /// <summary>
+        /// 历史数据保留条数（超过后做归档/清理的阈值）
+        /// </summary>
         public int SaveCount { get; set; } = 50000;
 
         #region 辊道agv
@@ -286,6 +294,11 @@ namespace AGVDispatchingSystemPrism.Common
 
         #endregion 辊道agv
 
+        /// <summary>
+        /// 保存参数到数据库：反射遍历本类所有属性，按类型写入 SysConfigurationInfo 对应的
+        /// parametervalue1~5 字段（string/bool/int(含 ushort)/double/float），已存在则更新、不存在则新增。
+        /// </summary>
+        /// <returns>true 表示保存成功；异常时返回 false 并弹出错误提示</returns>
         public bool Save()
         {
             bool b = false;
@@ -296,12 +309,14 @@ namespace AGVDispatchingSystemPrism.Common
                 foreach (var p in ps)
                 {
                     bool isAdd = false;
+                    // 以属性名作为配置键，查询已有配置行
                     var sysConfigurationInfo = GlobalValues.GetData().FirstOrDefault<SysConfigurationInfo>(x => x.parameterkey == p.Name);
                     if (sysConfigurationInfo == null)
                     {
                         sysConfigurationInfo = new SysConfigurationInfo() { parameterkey = p.Name };
                         isAdd = true;
                     }
+                    // 按属性值类型选择对应的值字段存储
                     Type type = p.PropertyType;
                     object obj = p.GetValue(this);
                     if (type == typeof(string))
@@ -347,6 +362,11 @@ namespace AGVDispatchingSystemPrism.Common
             return b;
         }
 
+        /// <summary>
+        /// 从数据库加载参数：先建默认实例，再用反射把 SysConfigurationInfo 中的值按类型回填到同名属性；
+        /// 最后把 OccupyTaskType 字符串按分隔符拆成 OccupyTaskTypes 列表。
+        /// </summary>
+        /// <returns>加载后的 SettingPara 实例（数据库无记录/部分缺失时对应属性保持默认值）</returns>
         public static SettingPara LoadSetting()
         {
             SettingPara reval = new SettingPara();
@@ -359,6 +379,7 @@ namespace AGVDispatchingSystemPrism.Common
                     var p = types.GetProperty(sysConfigurationInfo.parameterkey);
                     if (p != null)
                     {
+                        // 按属性类型从对应值字段还原
                         Type type = p.PropertyType;
                         if (type == typeof(string))
                         {
@@ -387,6 +408,7 @@ namespace AGVDispatchingSystemPrism.Common
                         }
                     }
                 }
+                // 把常驻独占任务类型字符串拆分为列表，便于后续按任务类型判断
                 reval.OccupyTaskTypes = StringProcess.Split(reval?.OccupyTaskType).ToList();
             }
             catch (Exception ex)

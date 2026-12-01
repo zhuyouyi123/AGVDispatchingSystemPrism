@@ -10,33 +10,51 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 单车运行日志弹窗：在地图上点击某台 AGV 图标后弹出，展示该车的实时状态快照与最近运行日志。
+    /// 上半部分 StateMsg 为按车型拼接的状态文本（升降车看顶升/托盘检测，滚筒车看光电/门/充电推杆等）；
+    /// 下半部分 Logs 为该车最近若干条日志（由新到旧）。
+    /// </summary>
     public class AGVLogDialogViewModel : BaseDialogModel
     {
         private AGVModel agvmodel;
         private string stateMsg;
 
+        /// <summary>
+        /// 车辆状态快照文本（多行，供界面 TextBlock 显示）。
+        /// </summary>
         public string StateMsg
         {
             get { return stateMsg; }
             set { stateMsg = value; RaisePropertyChanged(); }
         }
         private List<string> logs;
+        /// <summary>
+        /// 车辆最近日志集合（已按时间倒序，最新在最前）。
+        /// </summary>
         public List<string> Logs
         {
             get { return logs; }
             set { logs = value; RaisePropertyChanged(); }
         }
 
+        /// <summary>
+        /// 弹窗"刷新"按钮(Btn2)：重新生成状态快照，并把该车日志缓存 ReserveLogs 复制后反转（由新到旧）显示。
+        /// </summary>
         public override void btn2()
         {
             //StateMsg = DisplayLog();
             //Logs = agvmodel?.logclass.ReserveLogs;
 
             StateMsg = DisplayLog();
+            // 拷贝一份再反转，避免直接改动原日志缓存顺序
             var lists = agvmodel?.logclass.ReserveLogs.ToList();
             lists.Reverse();
             Logs = lists;
         }
+        /// <summary>
+        /// 弹窗打开时：从参数 "Title" 取出要查看的 AGVModel，并立即刷新一次状态与日志。
+        /// </summary>
         public override void OnDialogOpened(IDialogParameters parameters)
         {
             string key = "Title";
@@ -45,6 +63,10 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
 
+        /// <summary>
+        /// 按当前车型拼接状态文本：公共项为任务/电量/导航/站点/任务起终点；
+        /// 升降车追加扇形雷达、托盘检测、顶升高度与状态；滚筒车追加左右光电、门到位、充电推杆与手自动状态等 PLC 读数。
+        /// </summary>
         private string DisplayLog()
         {
             StringBuilder sp = new StringBuilder();
@@ -59,6 +81,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
             sp.AppendLine($"起点【{agvmodel?.TaskInfo?.devidget}】终点【{agvmodel?.TaskInfo?.devidput}】");
             sp.AppendLine($"------------------------------------------");
 
+            // 按车型追加各自特有的传感器/机构状态
             if (agvmodel?.agvinfo.agvtype == (int)AGVTypeEnum.LiftAGV)
             {
                 sp.AppendLine($"扇形雷达DI_3【{agvmodel?.AGVStateServer?.BReadOnly_DI_3}】");

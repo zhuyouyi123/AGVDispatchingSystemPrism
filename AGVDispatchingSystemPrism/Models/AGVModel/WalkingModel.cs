@@ -17,6 +17,18 @@ using System.Windows.Documents;
 
 namespace AGVDispatchingSystemPrism.Models
 {
+    /// <summary>
+    /// 一台 AGV 的"路径规划 + 站点执行器"，由 AGVModel 持有（AGVModel.WalkingModel）。
+    /// 职责：
+    ///  - 把任务的若干动作站点的 TaskActionDetailInfo，用站点网络（StationNetwork，Dijkstra 最短路）
+    ///    串成一条完整路径，并按站点拆成 StationPackage 装入 walkingRoutePackage；
+    ///  - 在行驶过程中维护 Path_Total（完整路径）/Path_Passed（已走）/Path_Left（剩余）三份站点序列，
+    ///    同时驱动界面 PathViewModel 的路线显示；
+    ///  - 提供站点占用/释放（Enqueue/Dequeue，供排队模型使用）与避让路径插入（ADDPath）；
+    ///  - 站点到站后执行动作：LoadAction 是动作总入口（车体升降/辊筒、缓存架检测、系统内部状态、
+    ///    WMS 交互、输送线 PLC 握手、开关门、充电推杆等），底层通过 AGVSuperClass / AGVStateServer /
+    ///    GlobalValues.ProcessPoint 与车体、PLC、WMS 交互。
+    /// </summary>
     public class WalkingModel
     {
         #region 基础属性
@@ -32,28 +44,40 @@ namespace AGVDispatchingSystemPrism.Models
         private AGVModel AGVModel;
 
         /// <summary>
-        ///总共站点
+        /// 当前规划出的完整站点序列（只放站点号，按行驶顺序）。
         /// </summary>
         public List<int> Path_Total { get; set; } = new List<int>();
 
         /// <summary>
-        /// 经过站点
+        /// 已经走过的站点序列（含起点），任务收尾时用于释放队列/统计。
         /// </summary>
         public List<int> Path_Passed { get; set; } = new List<int>();
 
         /// <summary>
-        /// 未经过站点
+        /// 还没走的站点序列（含当前待下发站点），WalkIssued 每取一站就从这里推进。
         /// </summary>
         public List<int> Path_Left { get; set; } = new List<int>();
 
+        /// <summary>
+        /// 预留的临时路径缓存（当前逻辑未使用，规划结果统一放在 Path_Total 里）。
+        /// </summary>
         public List<int> WalkingRoute { get; set; } = new List<int>();
 
+        /// <summary>
+        /// 站点包集合，是"路径 + 该站要做的动作"的载体，顺序与行驶顺序一致：
+        /// index 为序号（从 0 递增，供坐标动作按"下一站"取用）、station 为站点号、
+        /// isIssue 已下发、isRelease 已释放队列、isComplete 该站动作已完成、taskActionDetails 该站要执行的动作。
+        /// WalkIssued 就是围绕这个集合做下发、避让插入和动作执行。
+        /// </summary>
         public List<StationPackage> walkingRoutePackage = new List<StationPackage>();
 
         #endregion 基础属性
 
         #region 构造函数
 
+        /// <summary>
+        /// 绑定所属的 AGVModel（每条路径规划都绑定到具体一台车，日志与状态都从这台车取）。
+        /// </summary>
         public WalkingModel(AGVModel aGVModel)
         {
             this.AGVModel = aGVModel;
@@ -76,10 +100,13 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// 初始化路径与站点信息
+        /// 把"一段站间路径"并入规划结果：逐站生成 StationPackage 追加到 walkingRoutePackage，
+        /// 并在站点号等于动作站点时把该动作挂到对应站点包上；同时把这段站点追加进 Path_Total / Path_Left，
+        /// 最后刷新界面的完整路线显示。
+        /// 注意：路径中同一站点出现多次（例如绕行往返）时会生成多个站点包，动作只会挂到站点号相同的那几个包上。
         /// </summary>
-        /// <param name="path"></param>
-        /// <param name="taskActionDetailInfo"></param>
+        /// <param name="path">一段站间路径（含起点与终点）</param>
+        /// <param name="taskActionDetailInfo">该段终点要执行的任务动作</param>
         public void InitPath(IEnumerable<int> path, TaskActionDetailInfo taskActionDetailInfo)
         {
             foreach (var index in path)
@@ -109,8 +136,10 @@ namespace AGVDispatchingSystemPrism.Models
         private string lockDequeue = "WalkingModel";
 
         /// <summary>
-        /// 占用站点
+        /// 占用一个站点包：只是把 isOccupy 置 true 并加锁（真正的队列分组申请是在 WalkIssued 里
+        /// 通过 QueueModel.QueryPosition_Normal 完成的）。标记后 Dequeue 才知道这个站点需要被释放。
         /// </summary>
+        /// <param name="stationPackage">已成功下发导航的站点包</param>
         public void Enqueue(StationPackage stationPackage)
         {
             lock (lockDequeue)
@@ -121,9 +150,13 @@ namespace AGVDispatchingSystemPrism.Models
 
 
         /// <summary>
-        /// 无法释放前置站点
+        /// 车体站点变化时调用（由 AGVStateServer.AGVCurrentStation 的 setter 驱动，传入新到的站点号）。
+        /// 作用是把"已经开过去的那些站点"释放掉：顺序遍历已占有且未释放的站点包，遇到 AGVPreviousStation 就停，
+        /// 之前的全部标记 isRelease 并从 Path_Left 移到 Path_Passed；然后只把剩余的前
+        /// StationNumberDifference+1 个站点交给 QueueModel.ReleaseStation 真正释放队列。
+        /// 当前站点本身保持占用，避免刚进站就把位置让给别人。
         /// </summary>
-        /// <param name="AGVPreviousStation"></param>
+        /// <param name="AGVPreviousStation">车体最新的当前站点号</param>
         public void Dequeue(int AGVPreviousStation)
         {
             lock (lockDequeue)
@@ -161,17 +194,23 @@ namespace AGVDispatchingSystemPrism.Models
         #region 路径规划与避让
 
         /// <summary>
-        /// 生成任务完整路径
+        /// 生成整个任务的完整行驶路径（按动作序号依次串联；同时把动作装进对应站点的站点包）。
+        /// 起点是车体当前站点 aGVCurrentStation，之后每算完一段就把"当前点"推进到该动作站点，
+        /// 逐段调用 StationNetwork.CalcShortestRoute（Dijkstra）求最短站间路径。
+        /// 若某个动作站点就是上一段的终点，则不再规划（避免重复站点），直接把动作追加到最后一个站点包。
+        /// 规划完成后统一重排每个站点包的 index（从 0 递增，坐标类站点动作靠它找"下一站"）。
         /// </summary>
-        /// <param name="aGVCurrentStation"></param>
-        /// <param name="taskActionDetailInfos"></param>
-        /// <returns></returns>
+        /// <param name="aGVCurrentStation">车体当前所在站点（路径起点）</param>
+        /// <param name="taskActionDetailInfos">本任务所有未完成的动作明细，已按 index 排序</param>
+        /// <returns>完整站点路径；任意一段无通路时返回 null（调用方据此报警停机）</returns>
         public List<int> TaskObjPath(int aGVCurrentStation, IEnumerable<TaskActionDetailInfo> taskActionDetailInfos)
         {
             try
             {
+                // 先清空上一任务的路径数据，保证每次规划都是全新的站点包序列
                 ReturnInitial();
                 int currentstation = aGVCurrentStation;
+                // 起点站先记为"已走过"，避免后续释放逻辑把它当成待走站点
                 Path_Passed.Add(currentstation);
                 List<int> paths = new List<int>();
                 foreach (var taskActionDetailInfo in taskActionDetailInfos)
@@ -179,6 +218,7 @@ namespace AGVDispatchingSystemPrism.Models
                     if (walkingRoutePackage.Count() != 0)
                     {
                         StationPackage stationPackage = walkingRoutePackage.Last();
+                        // 连续多个动作在同一站点：共用同一个站点包，不产生多余的行驶段
                         if (stationPackage.station == taskActionDetailInfo.station)
                         {
                             stationPackage.taskActionDetails.Add(taskActionDetailInfo);
@@ -188,6 +228,7 @@ namespace AGVDispatchingSystemPrism.Models
 
                     AGVModel.logclass.Push($"动作起点【{currentstation}】,目标站点【{taskActionDetailInfo.station}】!任务编号：【{AGVModel.TaskInfo.taskid}】");
                     var path = GlobalValues.GetStationNetwork().CalcShortestRoute(currentstation, taskActionDetailInfo.station);
+                    // 除非起点就是终点（原地动作），否则算不出路径就整体失败，不能带病发车
                     if ((path == null || path.Count == 0) && aGVCurrentStation != taskActionDetailInfo.station)
                     {
                         AGVModel.logclass.Push($"动作起点【{currentstation}】到目标站点【{taskActionDetailInfo.station}】没有规划路径!任务编号：【{AGVModel.TaskInfo.taskid}】");
@@ -196,6 +237,7 @@ namespace AGVDispatchingSystemPrism.Models
                     //path.RemoveAt(0);
                     InitPath(path, taskActionDetailInfo);
                     paths.AddRange(path);
+                    // 下一段以本动作站点为起点
                     currentstation = taskActionDetailInfo.station;
                 }
                 int index = 0;
@@ -221,11 +263,14 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// 避让路径插入（原路退回）
+        /// 避让路径插入（原路退回方式）：把避让路径插到当前待下发站点之前，
+        /// 先沿 path 开到避让点，再按相反顺序原路返回，之后继续执行原路径。
+        /// 在避让点（path 的最后一点）额外挂两个系统动作：SysStatus05（释放本站队列）和
+        /// SysStatus06（让车停顿一下），保证让路期间不再占着队列、也让后车有机会先过。
         /// </summary>
-        /// <param name="pIndex"></param>
-        /// <param name="pindex"></param>
-        /// <param name="path"></param>
+        /// <param name="pIndex">插入位置：walkingRoutePackage 的下标（即当前待下发站点包的位置）</param>
+        /// <param name="pindex">插入位置：Path_Left 的下标（站点号序列中的位置）</param>
+        /// <param name="path">去避让点的路径（最后一点是避让点）</param>
         public void ADDPath(int pIndex, int pindex, List<int> path)
         {
             int laststation = path.Last();
@@ -294,11 +339,14 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// 避让路径插入（新路执行）
+        /// 避让路径插入（走新路方式）：由 SolveConflict 给出"去避让点"的 path1 和"从避让点回到原路径"的 path2，
+        /// 依次插入到当前待下发站点之前，车走完绕行后从 path2 汇入原路线，不原路返回。
+        /// 与上一个重载相同，避让点也会挂 SysStatus05/SysStatus06 两个系统动作。
         /// </summary>
-        /// <param name="pIndex"></param>
-        /// <param name="pindex"></param>
-        /// <param name="path"></param>
+        /// <param name="pIndex">插入位置：walkingRoutePackage 的下标</param>
+        /// <param name="pindex">插入位置：Path_Left 的下标</param>
+        /// <param name="path1">去避让点的路径（最后一点是避让点）</param>
+        /// <param name="path2">从避让点返回原路线的路径（首点与 path1 末点重复，会被去掉）</param>
         public void ADDPath(int pIndex, int pindex, List<int> path1, List<int> path2)
         {
             int laststation = path1.Last();
@@ -366,6 +414,20 @@ namespace AGVDispatchingSystemPrism.Models
         #endregion 路径规划与避让
 
         #region 动作执行总入口
+        /// <summary>
+        /// 执行一个任务动作（AGVActionEnum）的总入口，返回值 true 表示该动作已完成。
+        /// 按动作类型分几大类：
+        ///  - AGV 车体动作：叉车升降、有/无货检测、释放队列等，直接调 AGVSuperClass；
+        ///  - 缓存架/IO 检测类（CacheStatus、DI4）：内部 while 循环反复检测，直到满足条件或线程被停止；
+        ///  - 系统内部状态（SysStatus01~08）：缓存架绑定/解绑、删除物料、记录取料完成、等后续任务等，只改数据库；
+        ///  - 输送线 PLC 握手（DevidStatus01/02）：先写申请位、再读允许/完成位，读写不通就一直重试；
+        ///  - WMS 接口（btnChange/buttonOk/WMS_*）：调用上层 WMS 的申请/完成接口，失败则循环重试；
+        ///  - 车门与充电推杆：开关到位判断依赖 AGVStateServer.ReadWrite115_bit* 这些 IO 位。
+        /// 约定：action==0 的纯路径点不会进入本方法，调用方也不会因它"未完成"而报警。
+        /// 注意：这些 while 循环都依赖 AGVModel.IsWalking，停机时必须能把它们打断。
+        /// </summary>
+        /// <param name="taskActionDetailInfo">任务动作明细（含动作类型、目标库位、高度、左右数量等参数）</param>
+        /// <returns>true=动作完成；false=未完成或执行异常</returns>
         public bool LoadAction(TaskActionDetailInfo taskActionDetailInfo)
         {
             bool b = false;
@@ -1458,13 +1520,15 @@ namespace AGVDispatchingSystemPrism.Models
 
 
         /// <summary>
-        /// 单个读写
+        /// 单点位读写：按 TaskActionDetailInfo.devid 找到设备（AgvLocationInfo），
+        /// 取其 points 点位表里第 index 个点位做一次读或写，返回操作是否成功。
+        /// 用于简单的一步 IO（复位、读状态位等）；需要"写申请再读允许"的握手请用 DevidStatus02。
         /// </summary>
-        /// <param name="taskActionDetailInfo">库位编号</param>
-        /// <param name="index">读写索引</param>
-        /// <param name="readorwritetype">读or写</param>
-        /// <param name="value">读的值/写的值</param>
-        /// <returns></returns>
+        /// <param name="taskActionDetailInfo">动作明细，devid 为设备（库位/输送线）编号</param>
+        /// <param name="index">点位表中的索引</param>
+        /// <param name="readorwritetype">读、写还是写后读</param>
+        /// <param name="value">写入值（读操作时无意义）</param>
+        /// <returns>true=操作成功</returns>
         private bool DevidStatus01(TaskActionDetailInfo taskActionDetailInfo, int index, ReadOrWriteType readorwritetype, object value)
         {
             bool b = false;
@@ -1491,13 +1555,16 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
         /// <summary>
-        /// while，一读写，二读，
+        /// 两点位握手（典型的"写入申请位 -> 读回允许/完成位"）。
+        /// 循环执行：先对 index1 做"写后读"，成功后再读 index2，两点都满足才返回 true；
+        /// 任一不满足就等 MidTime 后重试。while 条件保证停机（IsWalking=false）时能退出。
+        /// 输送线/PLC 交互基本都走这里，例如申请取货（写请求位、读允许位）。
         /// </summary>
-        /// <param name="taskActionDetailInfo">库位编号</param>
-        /// <param name="index1">读写-索引</param>
-        /// <param name="index2">读-索引</param>
-        /// <param name="value">读的值</param>
-        /// <returns></returns>
+        /// <param name="taskActionDetailInfo">动作明细，devid 为输送线设备编号</param>
+        /// <param name="index1">写入的点位索引</param>
+        /// <param name="index2">读取反馈的点位索引</param>
+        /// <param name="value">期望的握手值</param>
+        /// <returns>true=握手完成；false=未完成或线程被停止</returns>
         private bool DevidStatus02(TaskActionDetailInfo taskActionDetailInfo, int index1, int index2, object value)
         {
             bool b = false;
@@ -1536,12 +1603,14 @@ namespace AGVDispatchingSystemPrism.Models
 
 
         /// <summary>
-        /// WMS接口
+        /// 调用 WMS/上层系统接口（通用版）：按 interfaceEnum 取启用的接口地址，
+        /// 用 taskid + taskstate（由 EnumObj 传入的枚举值）组包 POST 出去，再按返回的 code 判断是否成功。
+        /// 供"申请进入取/放货区""上报取/放货完成"等动作使用；失败只记日志并返回 false，由调用方重试。
         /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="interfaceEnum"></param>
-        /// <param name="taskCompleteEnum"></param>
-        /// <returns></returns>
+        /// <param name="taskActionDetailInfo">动作明细，取其中的 taskid</param>
+        /// <param name="interfaceEnum">接口类型（决定用哪个配置地址）</param>
+        /// <param name="EnumObj">随请求上报的业务状态枚举值（ApplyEnum / TaskCompleteEnum 等）</param>
+        /// <returns>true=接口返回成功</returns>
         private bool WMSInterface(TaskActionDetailInfo taskActionDetailInfo, InterfaceEnum interfaceEnum, object EnumObj)
         {
             bool b = false;
@@ -1593,12 +1662,14 @@ namespace AGVDispatchingSystemPrism.Models
 
 
         /// <summary>
-        /// WMS接口室外空托
+        /// 调用 WMS 的"空托返空"接口：把 taskSource=agv 和起点（当前任务的取货设备 devidput）发给上层，
+        /// 上层返回 success 时在本地新建一条 out_kt（出库到机台）任务，并由后续任务分配派给车辆。
+        /// 用于按钮确认后自动生成返空任务，衔接"取完货 -> 再跑一趟空托"的连续作业。
         /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="interfaceEnum"></param>
-        /// <param name="taskCompleteEnum"></param>
-        /// <returns></returns>
+        /// <param name="taskActionDetailInfo">动作明细（当前实现未使用，仅保持接口一致）</param>
+        /// <param name="interfaceEnum">接口类型（决定用哪个配置地址）</param>
+        /// <param name="taskinfo">当前任务，提供起点库位与左右料卷数量</param>
+        /// <returns>true=接口成功且新任务已写入</returns>
         private bool WMSInterface_KTcall(TaskActionDetailInfo taskActionDetailInfo, InterfaceEnum interfaceEnum, TaskInfo taskinfo)
         {
             bool b = false;
@@ -1656,6 +1727,14 @@ namespace AGVDispatchingSystemPrism.Models
 
 
 
+        /// <summary>
+        /// 等待"后续任务已生成"：在当前任务的取货设备(devidput)上，找是否已存在状态为 Waiting、
+        /// 指派给本车、且类型属于后续流转（task101 / out_kt / task301）的任务。
+        /// 找到返回 true 表示可以继续往下做（例如可以放开货动作了），否则返回 false 由调用方等待重试。
+        /// 用于"取完货先别走，等系统把下一段任务生成出来"的场景。
+        /// </summary>
+        /// <param name="agvTaskNow">当前任务</param>
+        /// <returns>true=后续任务已就绪</returns>
         private bool SysStatus07(TaskInfo agvTaskNow)
         {
             //bool b = false;
@@ -1811,6 +1890,12 @@ namespace AGVDispatchingSystemPrism.Models
 
     }
 
+    /// <summary>
+    /// 一个站点包：路径上的一站 + 该站要执行的动作，是路径规划与站点下发的中间数据结构。
+    /// WalkingModel.walkingRoutePackage 就是按行驶顺序排列的站点包集合，
+    /// WalkIssued 依据 isIssue（是否已下发车体）、isRelease（队列是否已释放）、isComplete（动作是否已完成）
+    /// 三个标志推进整条路径。
+    /// </summary>
     public class StationPackage
     {
         /// <summary>

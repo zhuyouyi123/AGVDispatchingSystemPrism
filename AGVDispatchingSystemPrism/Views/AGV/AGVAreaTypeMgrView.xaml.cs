@@ -16,15 +16,24 @@ using System.Windows.Shapes;
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
-    /// AGVAreaTypeMgrView.xaml 的交互逻辑
+    /// AGVAreaTypeMgrView.xaml 的视图（code-behind）。
+    /// 对应 ViewModel：AGVAreaTypeMgrViewModel。XAML 中 prisms:ViewModelLocator.AutoWireViewModel=True 会按命名约定
+    /// 自动创建并绑定该 ViewModel 作为 DataContext，因此 code-behind 不需要写业务逻辑。
     /// </summary>
     public partial class AGVAreaTypeMgrView : UserControl
     {
+        /// <summary>
+        /// 构造函数：调用 InitializeComponent 加载 XAML 中定义的界面。
+        /// </summary>
         public AGVAreaTypeMgrView()
         {
             InitializeComponent();
         }
 
+        /// <summary>
+        /// 表格单元格编辑结束事件：仅把保存时机转交给 ViewModel 的 DataGrid_CellEditEnding()，
+        /// UI 层不直接操作数据，保证 MVVM 分层。
+        /// </summary>
         private void DataGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
             AGVAreaTypeMgrViewModel v = this.DataContext as AGVAreaTypeMgrViewModel;

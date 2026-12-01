@@ -8,15 +8,23 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
+    /// <summary>
+    /// 接口地址表（表 sysaddressinfo）：登记与外部系统（WMS/MES/PDA 等）通讯的接口 URL。
+    /// addresstype 对应 InterfaceEnum（日志上传、申请进入、取放货完成、请求 WMS 入库口等），
+    /// 程序按类型取出 isenable=true 的地址发起 HTTP 调用。
+    /// </summary>
     [Table("sysaddressinfo")]
     public class SysAddressInfo
     {
+        /// <summary>
+        /// 自增主键
+        /// </summary>
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         [Column("id")]
         public int id { get; set; }
         /// <summary>
-        /// 接口类型
+        /// 接口类型：取值对应 InterfaceEnum
         /// </summary>
         public int addresstype { get; set; }
         /// <summary>

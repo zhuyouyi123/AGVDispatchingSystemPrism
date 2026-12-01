@@ -12,13 +12,25 @@ using System.Windows;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
+    /// <summary>
+    /// 休息点管理页面（对应 agvrestinfo 表）。
+    /// 维护 AGV 空闲/待命时前往的休息站点配置，供调度在无任务时把车辆散开停放。
+    /// 打开页面即刷新列表；支持按设备编号搜索、单元格编辑、新增/复制/删除；本页未重写刷新，沿用基类默认全量查询。
+    /// 左上角图标按钮：刷新(BtnOne)、复制(BtnTwo)、新增(BtnThree)、删除(BtnFour)；搜索框走 BtnEleven。
+    /// </summary>
     public class AGVRestMgrViewModel : BaseViewModel<AgvRestInfo>
     {
+        /// <summary>
+        /// 构造函数：基类绑定命令后立即调用基类 BtnOne 加载全部休息点。
+        /// </summary>
         public AGVRestMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
             base.BtnOne();
         }
 
+        /// <summary>
+        /// 搜索框(BtnEleven)：按休息点设备编号做"包含"匹配模糊查询，结果直接回写列表。
+        /// </summary>
         public override void BtnEleven(object obj)
         {
             lock ("BtnEleven")
@@ -39,7 +51,8 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         /// <summary>
-        /// 任务删除
+        /// 删除按钮(BtnFour)：删除当前选中的休息点。
+        /// 先校验删除权限与选中行，再弹 PopUpDialog 二次确认，确认后删除并刷新列表。
         /// </summary>
         public override void BtnFour()
         {

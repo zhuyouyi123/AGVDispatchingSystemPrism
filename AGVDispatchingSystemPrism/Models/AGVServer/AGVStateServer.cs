@@ -126,8 +126,10 @@ namespace AGVDispatchingSystemPrism.Models
                     ReadWrite124 = bRegister_WR[14];
 
                     //界面坐标更新
-                    Coord_X = Math.Abs((AGVCoord_X + GlobalValues.GetSetting().OffsetX) * GlobalValues.GetSetting().StationProportionX);
-                    Coord_Y = Math.Abs((AGVCoord_Y - GlobalValues.GetSetting().OffsetY) * GlobalValues.GetSetting().StationProportionY) + height;
+                    double coordX, coordY;
+                    GlobalValues.MapToCanvas(AGVCoord_X, AGVCoord_Y, out coordX, out coordY, height);
+                    Coord_X = (float)coordX;
+                    Coord_Y = (float)coordY;
                     //置信度
                     Confidence = AGVLocatingConfidence;
                     //低电量

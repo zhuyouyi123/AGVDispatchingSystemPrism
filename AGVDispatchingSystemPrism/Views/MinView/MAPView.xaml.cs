@@ -1,32 +1,20 @@
-using Newtonsoft.Json.Linq;
-using Newtonsoft.Json;
+using AGVDispatchingSystemEFModel;
+using AGVDispatchingSystemPrism.Common;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
 using System.Windows.Shapes;
-using AGVDispatchingSystemPrism.Common;
 
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
     /// MAPView.xaml 的交互逻辑
+    /// 地图点位与线路全部来自数据库：agvstationinfo（站点表）+ agvstationnetinfo（站点关系表）
     /// </summary>
     public partial class MAPView : UserControl
     {
-
-        static JObject jobject = null;
-        static string paraStr = null;
         public MAPView()
         {
             InitializeComponent();
@@ -34,103 +22,112 @@ namespace AGVDispatchingSystemPrism.Views
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
-            if (jobject == null || string.IsNullOrEmpty(paraStr))
-            {
-                this.MAPName.Children.Clear();
-                LoadControls(this.MAPName, 0, GlobalValues.GetSetting().MapName);
-                LoadControls(this.MAPName, GlobalValues.GetSetting().MapNameHeight, GlobalValues.GetSetting().MapName);
-            }
+            //视图每次重建都要重画，否则从别的页面切回来地图会空
+            this.MAPName.Children.Clear();
+            GlobalValues.MapRect = Rect.Empty;
+            LoadMapFromDb(this.MAPName);
         }
 
-        private void LoadControls(Canvas canvas, double height,string mapName)
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000        private void LoadMapFromDb(Canvas canvas)
         {
-            float StationProportionX = GlobalValues.GetSetting().StationProportionX;
-            float StationProportionY = GlobalValues.GetSetting().StationProportionY;
-            if (!File.Exists(mapName)) return;
-            if (jobject == null || string.IsNullOrEmpty(paraStr))
+            try
             {
-                StreamReader sr = new StreamReader(mapName);
-                paraStr = sr.ReadToEnd();
-                sr.Close();
-                jobject = (JObject)JsonConvert.DeserializeObject(paraStr);
-            }
-            //路线
-            if (jobject.ContainsKey("advancedCurveList"))
-            {
-                RoutesCurve routes = JsonConvert.DeserializeObject<RoutesCurve>(paraStr);
-                routes = JsonConvert.DeserializeObject<RoutesCurve>(paraStr);
-                foreach (RouteClass routeClass in routes.advancedCurveList)
+                List<AgvStationInfo> stations = GlobalValues.GetAgvStationInfos();
+                if (stations == null || stations.Count == 0)
                 {
-                    Line line = new Line();
-                    line.Stroke = ColorProcess.Route;
-                    line.StrokeThickness = 8;
-                    line.Opacity =1;
-                    line.X1 = Math.Abs((routeClass.startPos.pos.x + GlobalValues.GetSetting().OffsetX) * StationProportionX);
-                    line.X2 = Math.Abs((routeClass.endPos.pos.x + GlobalValues.GetSetting().OffsetX) * StationProportionX);
-                    line.Y1 = Math.Abs((routeClass.startPos.pos.y - GlobalValues.GetSetting().OffsetY) * StationProportionY) + height;
-                    line.Y2 = Math.Abs((routeClass.endPos.pos.y - GlobalValues.GetSetting().OffsetY) * StationProportionY) + height;
+                    GrowlModel.Error("站点表 agvstationinfo 没有数据，首页无法绘制地图！");
+                    return;
+                }
 
-                    Line line1 = new Line();
-                    line1.Stroke = ColorProcess.Route1;
-                    line1.StrokeThickness = 10;
-                    line1.Opacity = 1;
-                    line1.X1 = line.X1;
-                    line1.X2 = line.X2;
-                    line1.Y1 = line.Y1;
-                    line1.Y2 = line.Y2;
-                    canvas.Children.Add(line1);
-                    canvas.Children.Add(line);
-                   
+                //站点号 -> 站点，重复站点号只取第一个
+                Dictionary<int, AgvStationInfo> stationDic = new Dictionary<int, AgvStationInfo>();
+                foreach (AgvStationInfo station in stations)
+                {
+                    if (!stationDic.ContainsKey(station.station))
+                    {
+                        stationDic.Add(station.station, station);
+                    }
+                }
+
+                double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
+
+                //线路：站点关系表，站点0 -> 站点1
+                //同时记录哪些站点是有线路的，没线路的孤立站点不显示
+                List<AgvStationNetInfo> nets = GlobalValues.GetAgvStationNetInfos();
+                HashSet<int> lineStations = new HashSet<int>();
+                if (nets != null)
+                {
+                    foreach (AgvStationNetInfo net in nets)
+                    {
+                        AgvStationInfo from, to;
+                        if (!stationDic.TryGetValue(net.station0, out from)) continue;
+                        if (!stationDic.TryGetValue(net.station1, out to)) continue;
+
+                        lineStations.Add(net.station0);
+                        lineStations.Add(net.station1);
+
+                        double x1, y1, x2, y2;
+                        GlobalValues.MapToCanvas(from.x, from.y, out x1, out y1);
+                        GlobalValues.MapToCanvas(to.x, to.y, out x2, out y2);
+
+                        //底层粗线 + 上层细线，做出描边效果
+                        Line back = new Line();
+                        back.Stroke = ColorProcess.Route1;
+                        back.StrokeThickness = 10;
+                        back.X1 = x1;
+                        back.Y1 = y1;
+                        back.X2 = x2;
+                        back.Y2 = y2;
+                        canvas.Children.Add(back);
+
+                        Line front = new Line();
+                        front.Stroke = ColorProcess.Route;
+                        front.StrokeThickness = 8;
+                        front.X1 = x1;
+                        front.Y1 = y1;
+                        front.X2 = x2;
+                        front.Y2 = y2;
+                        canvas.Children.Add(front);
+
+                        minX = Math.Min(minX, Math.Min(x1, x2));
+                        maxX = Math.Max(maxX, Math.Max(x1, x2));
+                        minY = Math.Min(minY, Math.Min(y1, y2));
+                        maxY = Math.Max(maxY, Math.Max(y1, y2));
+                    }
+                }
+
+                //站点：绿色小圆点。只画站点关系表里出现过的站点，孤立站点（没有线路）不画
+                Style stationStyle = (Style)this.FindResource("LMStyle");
+                foreach (AgvStationInfo station in stationDic.Values)
+                {
+                    if (lineStations.Count > 0 && !lineStations.Contains(station.station)) continue;
+
+                    double px, py;
+                    GlobalValues.MapToCanvas(station.x, station.y, out px, out py);
+
+                    Label label = new Label();
+                    label.Style = stationStyle;
+                    label.Content = station.station;
+                    Canvas.SetLeft(label, px - 5);
+                    Canvas.SetTop(label, py - 5);
+                    canvas.Children.Add(label);
+
+                    minX = Math.Min(minX, px);
+                    maxX = Math.Max(maxX, px);
+                    minY = Math.Min(minY, py);
+                    maxY = Math.Max(maxY, py);
+                }
+
+                if (maxX > minX && maxY > minY)
+                {
+                    //多留 20px 边距，缩放后边缘不会贴着窗体
+                    GlobalValues.MapRect = new Rect(minX - 20, minY - 20, maxX - minX + 40, maxY - minY + 40);
                 }
             }
-            //站点点位
-            if (jobject.ContainsKey("advancedPointList"))
+            catch (Exception ex)
             {
-                Stations s = JsonConvert.DeserializeObject<Stations>(paraStr);
-                Style lmstyle = (Style)this.FindResource("LMStyle");
-                Style topcpstyle = (Style)this.FindResource("TopCPStyle");
-                Style rightcpstyle = (Style)this.FindResource("RightCPStyle");
-                Style leftcpStyle = (Style)this.FindResource("LeftCPStyle");
-                Style apstyle = (Style)this.FindResource("APStyle");
-                foreach (StationClass stationClass in s.advancedPointList)
-                {
-                    Label label = new Label();
-                    if (stationClass.instanceName.Contains("CP"))
-                    {
-                        double dir = Math.Abs(stationClass.dir);
-                        if(dir>=3.14||dir<0.75)
-                        {
-                            label.Style = leftcpStyle;
-                        }
-                        else if (dir>=1.5)
-                        {
-                            label.Style = rightcpstyle;
-                        }
-                        else
-                        {
-                            label.Style = stationClass.dir<0? apstyle: topcpstyle;
-                        }
-                        Canvas.SetLeft(label, Math.Abs((stationClass.pos.x+ GlobalValues.GetSetting().OffsetX) * StationProportionX) - 10);
-                        Canvas.SetTop(label, Math.Abs((stationClass.pos.y- GlobalValues.GetSetting().OffsetY) * StationProportionY) - 10 + height);
-                    }
-                    else if (stationClass.instanceName.Contains("AP"))
-                    {
-                        label.Style = apstyle;
-                        Canvas.SetLeft(label, Math.Abs((stationClass.pos.x + GlobalValues.GetSetting().OffsetX) * StationProportionX)-8);
-                        Canvas.SetTop(label, Math.Abs((stationClass.pos.y - GlobalValues.GetSetting().OffsetY) * StationProportionY)-8 + height);
-                    }
-                    else
-                    {
-                        label.Style = lmstyle;
-                        Canvas.SetLeft(label, Math.Abs((stationClass.pos.x + GlobalValues.GetSetting().OffsetX) * StationProportionX) - 6);
-                        Canvas.SetTop(label, Math.Abs((stationClass.pos.y - GlobalValues.GetSetting().OffsetY) * StationProportionY) - 6 + height);
-                    }
-                    label.Content = stationClass.instanceName;
-                    canvas.Children.Add(label);
-                }
+                GrowlModel.Error($"绘制地图报错：{ex.Message}！");
             }
         }
     }
-
-
 }

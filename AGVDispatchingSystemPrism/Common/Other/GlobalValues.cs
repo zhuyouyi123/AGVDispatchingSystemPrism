@@ -62,6 +62,25 @@ namespace AGVDispatchingSystemPrism.Common
             }
         }
 
+        /// <summary>
+        /// 地图当前绘制范围（画布坐标），首页用它做缩放/居中；未绘制时为 Empty
+        /// </summary>
+        public static System.Windows.Rect MapRect { get; set; } = System.Windows.Rect.Empty;
+
+        /// <summary>
+        /// 地图坐标 -> 画布坐标。
+        /// 1) 必须等比：X/Y 用同一个比例系数，用 StationProportionY 会把地图纵向压扁
+        /// 2) 地图的 Y 轴向上、画布 Y 轴向下，所以 Y 要取反
+        /// 3) 原来套的 Math.Abs 会在坐标小于偏移量时把点镜像翻过去，必须去掉
+        /// </summary>
+        public static void MapToCanvas(double x, double y, out double canvasX, out double canvasY, double height = 0)
+        {
+            SettingPara setting = GetSetting();
+            float proportion = setting.StationProportionX;
+            canvasX = (x + setting.OffsetX) * proportion;
+            canvasY = (setting.OffsetY - y) * proportion + height;
+        }
+
         private static string tasklockobj = "tasklockobj";
         public static TaskProcessModel taskProcessModel { get; set; }
         public static TaskProcessModel GetTaskProcessModel()

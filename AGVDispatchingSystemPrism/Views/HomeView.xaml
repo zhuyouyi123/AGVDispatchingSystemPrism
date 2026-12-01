@@ -10,8 +10,19 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
-    <Grid>
-        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal" Margin="0,0,20,60" Panel.ZIndex="2">
+    <Grid x:Name="MapRoot" ClipToBounds="True" Background="Transparent"
+      MouseWheel="MapRoot_MouseWheel"
+      PreviewMouseLeftButtonDown="MapRoot_PreviewMouseLeftButtonDown"
+      PreviewMouseMove="MapRoot_PreviewMouseMove"
+      PreviewMouseLeftButtonUp="MapRoot_PreviewMouseLeftButtonUp"
+      LostMouseCapture="MapRoot_LostMouseCapture">
+    <!--背景独立出来，不跟地图一起拖动缩放-->
+    <Rectangle>
+        <Rectangle.Fill>
+            <ImageBrush RenderOptions.BitmapScalingMode="HighQuality" ImageSource="../Assets/Images/20240930/背景.png" Stretch="Fill"/>
+        </Rectangle.Fill>
+    </Rectangle>
+    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal" Margin="0,0,20,60" Panel.ZIndex="2">
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
                 <StackPanel.Background>
                     <ImageBrush ImageSource="../Assets/Images/20240930/信息栏.png" Stretch="Fill"></ImageBrush>
@@ -58,7 +69,7 @@ Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalA
           Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
             </StackPanel>
         </StackPanel>
-        <ItemsControl ItemsSource="{Binding Lists}" Panel.ZIndex="1">
+        <ItemsControl x:Name="MapItems" ItemsSource="{Binding Lists}" Panel.ZIndex="1">
             <ItemsControl.Resources>
                 <DataTemplate DataType="{x:Type ViewModels:MAPViewModel}"> <!--地图界面-->
                     <Views:MAPView/>
@@ -80,12 +91,7 @@ Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalA
             <!--下面这一段注释掉。小车位置无法实时刷新-->
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <Canvas>
-                        <Canvas.Background>
-                            <!--<ImageBrush RenderOptions.BitmapScalingMode="HighQuality"  ImageSource="../Assets/Images/地图.png" Stretch="Fill"/>-->
-                            <ImageBrush RenderOptions.BitmapScalingMode="HighQuality"  ImageSource="../Assets/Images/20240930/背景.png" Stretch="Fill"/>
-                        </Canvas.Background>
-                    </Canvas>
+                    <Canvas/>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemContainerStyle>

@@ -1,5 +1,6 @@
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
+using AGVDispatchingSystemPrism.Model;
 using AGVDispatchingSystemPrism.Properties;
 using DryIoc;
 using System;
@@ -28,32 +29,24 @@ namespace AGVDispatchingSystemPrism.Models
         /// </summary>
         private int port { get; set; }
         /// <summary>
-        /// 新增高度
-        /// </summary>
-        private int height { get; set; }
-        /// <summary>
         /// 是否启用
         /// </summary>
         private bool isstart { get; set; }
-
         public ModbusPine ModbusPine { get; set; }
         public AGVWebAPI AGVWebAPI { get; set; }
         /// <summary>
         /// 报警开始时间
         /// </summary>
         public DateTime AlarmTime { get; set; }
-
-
-        public AGVStateServer(AGVModel model)
+        public AGVStateServer(AGVModel model) 
         {
             Model = model;
             ModbusPine = new ModbusPine();
-            AGVWebAPI = new AGVWebAPI();
+            AGVWebAPI=new AGVWebAPI();
         }
 
         public void StartService()
         {
-            height = Model.agvinfo.ismapheight ? GlobalValues.GetSetting().MapNameHeight : 0;
             if (!LoadDelayed()) return;
             if (isstart) return;
             isstart = true;
@@ -93,7 +86,6 @@ namespace AGVDispatchingSystemPrism.Models
                         Task.Delay(PineMath.MaxTime).Wait();
                         continue;
                     }
-
                     Task.Delay(PineMath.MinTime).Wait();
                     var bArr_R = ModbusPine.master.ReadInputs(slaveID, startAddress, readLenght);
                     Task.Delay(PineMath.MinTime).Wait();
@@ -103,33 +95,77 @@ namespace AGVDispatchingSystemPrism.Models
                     AGVState_DI_ReadOnly = ToString_ReadOnlyState_WithCN();
                     AGVState_AI_ReadOnly = ToString_AI_ReadOnly_WithCN();
                     Task.Delay(PineMath.MinTime).Wait();
-                    var bArr_WR = ModbusPine.master.ReadCoils(slaveID, 111, 15);
-                    BReadOnly112 = bArr_WR[0];
-                    BReadOnly113 = bArr_WR[1];
-                    BReadOnly114 = bArr_WR[2];
-                    BReadOnly115 = bArr_WR[3];
-                    BReadOnly122 = bArr_WR[10];
-                    BReadOnly123 = bArr_WR[11];
-                    Task.Delay(PineMath.MinTime).Wait();
-                    var bRegister_WR = ModbusPine.master.ReadHoldingRegisters(slaveID, 109, 15);
-                    ReadWrite110 = bRegister_WR[0];
-                    ReadWrite111 = bRegister_WR[1];
-                    ReadWrite112 = bRegister_WR[2];
-                    ReadWrite114 = bRegister_WR[4];
-                    ReadWrite115 = bRegister_WR[5];
-                    ReadWrite116 = bRegister_WR[6];
-                    ReadWrite119 = bRegister_WR[9];
-                    ReadWrite120 = bRegister_WR[10];
-                    ReadWrite121 = bRegister_WR[11];
-                    ReadWrite122 = bRegister_WR[12];
-                    ReadWrite123 = bRegister_WR[13];
-                    ReadWrite124 = bRegister_WR[14];
+                    var bArr_WR= ModbusPine.master.ReadCoils(slaveID, 109, 20);
+                    BReadOnly109 = bArr_WR[0];
 
+                    BReadOnly110 = bArr_WR[1];
+                    BReadOnly111 = bArr_WR[2];
+
+                    BReadOnly112 = bArr_WR[3];
+                    BReadOnly113 = bArr_WR[4];
+
+                    BReadOnly114 = bArr_WR[5];
+                    BReadOnly115 = bArr_WR[6];
+
+                    BReadOnly116 = bArr_WR[7];
+                    BReadOnly117 = bArr_WR[8];
+
+                    BReadOnly118 = bArr_WR[9];//心跳
+
+                    BReadOnly119 = bArr_WR[10];
+                    BReadOnly120 = bArr_WR[11];
+
+                    BReadOnly121 = bArr_WR[12];
+                    BReadOnly122 = bArr_WR[13];
+
+                    BReadOnly123 = bArr_WR[14];
+                    BReadOnly124 = bArr_WR[15];
+
+                    BReadOnly125 = bArr_WR[16];
+                    BReadOnly126 = bArr_WR[17];
+                    Task.Delay(PineMath.MinTime).Wait();
+
+                    var bRegister_WR = ModbusPine.master.ReadHoldingRegisters(slaveID, 109, 15);
+                    ReadWrite109 = bRegister_WR[0];
+                    ReadWrite110 = bRegister_WR[1];
+                    ReadWrite111 = bRegister_WR[2];
+                    ReadWrite112 = bRegister_WR[3];
+                    ReadWrite113 = bRegister_WR[4];
+                    ReadWrite114 = bRegister_WR[5];
+
+                    ReadWrite115 = bRegister_WR[6];
+                    ReadWrite115_bit1 = (ushort)(BinarySystem(ReadWrite115, 0) == true ? 1 : 0);
+                    ReadWrite115_bit2 = (ushort)(BinarySystem(ReadWrite115, 1) == true ? 1 : 0);
+                    ReadWrite115_bit3 = (ushort)(BinarySystem(ReadWrite115, 2) == true ? 1 : 0);
+                    ReadWrite115_bit4 = (ushort)(BinarySystem(ReadWrite115, 3) == true ? 1 : 0);
+                    ReadWrite115_bit5 = (ushort)(BinarySystem(ReadWrite115, 4) == true ? 1 : 0);
+                    ReadWrite115_bit6 = (ushort)(BinarySystem(ReadWrite115, 5) == true ? 1 : 0);
+                    ReadWrite115_bit7 = (ushort)(BinarySystem(ReadWrite115, 6) == true ? 1 : 0);
+                    ReadWrite115_bit8 = (ushort)(BinarySystem(ReadWrite115, 7) == true ? 1 : 0);
+                    ReadWrite115_bit9 = (ushort)(BinarySystem(ReadWrite115, 8) == true ? 1 : 0);
+                    ReadWrite115_bit10 = (ushort)(BinarySystem(ReadWrite115, 9) == true ? 1 : 0);
+                    ReadWrite115_bit11 = (ushort)(BinarySystem(ReadWrite115, 10) == true ? 1 : 0);
+                    ReadWrite115_bit12 = (ushort)(BinarySystem(ReadWrite115, 11) == true ? 1 : 0);
+                    ReadWrite115_bit13 = (ushort)(BinarySystem(ReadWrite115, 12) == true ? 1 : 0);
+                    ReadWrite115_bit14 = (ushort)(BinarySystem(ReadWrite115, 13) == true ? 1 : 0);
+                    ReadWrite115_bit15 = (ushort)(BinarySystem(ReadWrite115, 14) == true ? 1 : 0);
+                    ReadWrite115_bit16 = (ushort)(BinarySystem(ReadWrite115, 15) == true ? 1 : 0);
+
+                    //ReadWrite116 = bRegister_WR[7];
+                    //ReadWrite117 = bRegister_WR[8];
+                    //ReadWrite118 = bRegister_WR[9];
+
+                    ReadWrite119 = bRegister_WR[10];
+                    ReadWrite120 = bRegister_WR[11];
+                    ReadWrite121 = bRegister_WR[12];
+                    ReadWrite122 = bRegister_WR[13];
+                    ReadWrite123 = bRegister_WR[14];
+                    //ReadWrite124 = bRegister_WR[14];
+
+ 
                     //界面坐标更新
-                    double coordX, coordY;
-                    GlobalValues.MapToCanvas(AGVCoord_X, AGVCoord_Y, out coordX, out coordY, height);
-                    Coord_X = (float)coordX;
-                    Coord_Y = (float)coordY;
+                    Coord_X = Math.Abs((AGVCoord_X + GlobalValues.GetSetting().OffsetX) * GlobalValues.GetSetting().StationProportionX);
+                    Coord_Y = Math.Abs((AGVCoord_Y - GlobalValues.GetSetting().OffsetY) * GlobalValues.GetSetting().StationProportionY);
                     //置信度
                     Confidence = AGVLocatingConfidence;
                     //低电量
@@ -137,7 +173,7 @@ namespace AGVDispatchingSystemPrism.Models
                     //速度显示
                     AGVSpeed = Math.Abs(AGV_Speed_VX) + Math.Abs(AGV_Speed_VY);
                     //AGV本身报警
-                    if (BFatalError == false && Berror == false)
+                    if (BFatalError == false && Berror == false)//plc是3，那就不报警&& ReadWrite110 == (int)PLCStateEnum.Three
                     {
                         Alarm = false;
                     }
@@ -146,6 +182,28 @@ namespace AGVDispatchingSystemPrism.Models
                         Alarm = true;
                     }
                     MessagePush();
+
+                    //20240514,配合agv看板使用
+                    var agvinfo = GlobalValues.GetData().FirstOrDefault<AgvInfo>(x => x.agvip == ip);
+                    if (agvinfo != null)
+                    {
+                        AGVNewClass aGVNewClass = new AGVNewClass()
+                        {
+                            Connected_Info = Connected == true ? true : false,//20240822
+                            AGVSpeed = AGVSpeed,
+                            BatteryPower = BatteryPower,
+                            X = AGVCoord_X,
+                            Y = AGVCoord_Y,
+                            Angle = AGVCoord_A,
+                            Alarm = Alarm,
+                        };
+                        string value = Newtonsoft.Json.JsonConvert.SerializeObject(aGVNewClass);
+                        if (agvinfo.remark != value)
+                        {
+                            agvinfo.remark = value;
+                            GlobalValues.GetData().UpdateEntityField<AgvInfo>(agvinfo, "remark");
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -156,6 +214,19 @@ namespace AGVDispatchingSystemPrism.Models
             }
         }
 
+        public bool BinarySystem(ushort result, int bitpoint)
+        {
+            bool b = false;
+            string binaryString = Convert.ToString(result, 2);
+            int length = binaryString.Length;
+            for (int i = 0; i < 16 - length; i++)
+            {
+                binaryString = '0' + binaryString;
+            }
+            char c = binaryString[15 - bitpoint];
+            b = c == '1';
+            return b;
+        }
         /// <summary>
         /// 报警信息推送 20240830
         /// </summary>

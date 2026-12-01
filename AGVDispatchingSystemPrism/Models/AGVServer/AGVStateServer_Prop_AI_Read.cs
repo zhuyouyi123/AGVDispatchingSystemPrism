@@ -16,9 +16,9 @@ namespace AGVDispatchingSystemPrism.Models
         public AGVNavigateStateEnum AGVNavigatingState { get; set; }
         public AGVNavigateModeEnum AGVNavigatingMode { get; set; }
         public float AGVLocatingConfidence { get; set; }
-
+       
         public ushort BatteryPower { get; set; }
-
+        
         public float BatteryTemperature { get; set; }
         public float BatteryVoltage { get; set; }
         public float BatteryCurrent { get; set; }
@@ -83,10 +83,16 @@ namespace AGVDispatchingSystemPrism.Models
         public float AGV_Speed_VX { get; set; }
         public float AGV_Speed_VY { get; set; }
         public float AGV_Speed_Angle { get; set; }
+        /// <summary>
+        /// 叉齿高度
+        /// </summary>
         public float ForkHeight { get; set; }
         public float AGVRudder_Angle { get; set; }
         public JackingStateEnum JackingState { get; set; }
         public RollerStateEnum RollerState { get; set; }
+        /// <summary>
+        /// 背负车高度
+        /// </summary>
         public ushort JackingHeight_Realtime { get; set; }
         public ushort JackingErrorCode { get; set; }
         public ushort RollerErrorCode { get; set; }
@@ -141,11 +147,14 @@ namespace AGVDispatchingSystemPrism.Models
             AGV_Speed_VX = ModbusUtility.GetSingle(arr[ADD_AI.AGV_Speed_VX + 1], arr[ADD_AI.AGV_Speed_VX]);
             AGV_Speed_VY = ModbusUtility.GetSingle(arr[ADD_AI.AGV_Speed_VY + 1], arr[ADD_AI.AGV_Speed_VY]);
             AGV_Speed_Angle = ModbusUtility.GetSingle(arr[ADD_AI.AGV_Speed_Angle + 1], arr[ADD_AI.AGV_Speed_Angle]);
-            ForkHeight = ModbusUtility.GetSingle(arr[ADD_AI.ForkHeight + 1], arr[ADD_AI.ForkHeight]);
+            ForkHeight = ModbusUtility.GetSingle(arr[ADD_AI.ForkHeight + 1], arr[ADD_AI.ForkHeight]);//堆垛叉齿高度
+
+          
+
             AGVRudder_Angle = ModbusUtility.GetSingle(arr[ADD_AI.AGVRudder_Angle + 1], arr[ADD_AI.AGVRudder_Angle]);
             JackingState = (JackingStateEnum)arr[ADD_AI.JackingState];
             RollerState = (RollerStateEnum)arr[ADD_AI.RollerState];
-            JackingHeight_Realtime = arr[ADD_AI.JackingHeight_Realtime];
+            JackingHeight_Realtime = arr[ADD_AI.JackingHeight_Realtime];//背负车高度
             JackingErrorCode = arr[ADD_AI.JackingErrorCode];
             RollerErrorCode = arr[ADD_AI.RollerErrorCode];
             RFID_ID = arr[ADD_AI.RFID_ID];
@@ -253,11 +262,11 @@ namespace AGVDispatchingSystemPrism.Models
             public static readonly ushort AGV_Speed_VX = 50;
             public static readonly ushort AGV_Speed_VY = 52;
             public static readonly ushort AGV_Speed_Angle = 54;
-            public static readonly ushort ForkHeight = 56;
+            public static readonly ushort ForkHeight = 56;//叉齿高度
             public static readonly ushort AGVRudder_Angle = 58;
             public static readonly ushort JackingState = 60;
             public static readonly ushort RollerState = 61;
-            public static readonly ushort JackingHeight_Realtime = 63;
+            public static readonly ushort JackingHeight_Realtime = 63;//背负车高度
             public static readonly ushort JackingErrorCode = 64;
             public static readonly ushort RollerErrorCode = 65;
             public static readonly ushort RFID_ID = 68;

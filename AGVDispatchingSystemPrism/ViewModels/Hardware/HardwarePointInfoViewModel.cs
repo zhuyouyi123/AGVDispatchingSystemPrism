@@ -1,3 +1,6 @@
+
+//using EFModel;
+//using System;
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
 using Prism.Regions;
@@ -15,7 +18,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public HardwarePointInfoViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-            
+            BtnOne();
         }
 
         public override void BtnEleven(object obj)

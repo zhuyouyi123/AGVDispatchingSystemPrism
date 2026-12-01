@@ -3,21 +3,17 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace AGVDispatchingSystemPrism.Views
 {
     /// <summary>
     /// HomeView.xaml 的交互逻辑
-    /// 首页地图：滚轮以光标为中心缩放，左键拖动平移，双击回到整图
+    /// 首页地图：滚轮以光标为中心缩放，左键拖动平移，双击整图居中
     /// </summary>
     public partial class HomeView : UserControl
     {
         #region 地图缩放/拖动
-
-        private readonly ScaleTransform mapScale = new ScaleTransform(1, 1);
-        private readonly TranslateTransform mapOffset = new TranslateTransform(0, 0);
 
         private const double MinScale = 0.05;
         private const double MaxScale = 6;
@@ -38,14 +34,8 @@ namespace AGVDispatchingSystemPrism.Views
         public HomeView()
         {
             InitializeComponent();
-
-            TransformGroup transformGroup = new TransformGroup();
-            transformGroup.Children.Add(mapScale);   //先缩放
-            transformGroup.Children.Add(mapOffset);  //再平移：屏幕坐标 = 地图坐标 * 比例 + 偏移
-            MapItems.RenderTransform = transformGroup;
-            MapItems.RenderTransformOrigin = new Point(0, 0);
-
             Loaded += HomeView_Loaded;
+            Unloaded += (s, e) => EndDrag();
         }
 
         private void HomeView_Loaded(object sender, RoutedEventArgs e)
@@ -93,10 +83,10 @@ namespace AGVDispatchingSystemPrism.Views
             double scale = Math.Min(1.0, viewWidth * 0.98 / bounds.Width);
             scale = Math.Max(MinScale, Math.Min(scale, MaxScale));
 
-            mapScale.ScaleX = scale;
-            mapScale.ScaleY = scale;
-            mapOffset.X = (viewWidth - bounds.Width * scale) / 2 - bounds.X * scale;
-            mapOffset.Y = 20 - bounds.Y * scale;
+            MapScale.ScaleX = scale;
+            MapScale.ScaleY = scale;
+            MapTranslate.X = (viewWidth - bounds.Width * scale) / 2 - bounds.X * scale;
+            MapTranslate.Y = 0 - bounds.Y * scale;
         }
 
         /// <summary>
@@ -112,60 +102,50 @@ namespace AGVDispatchingSystemPrism.Views
             double scale = Math.Min(viewWidth * 0.96 / bounds.Width, viewHeight * 0.96 / bounds.Height);
             scale = Math.Max(MinScale, Math.Min(scale, MaxScale));
 
-            mapScale.ScaleX = scale;
-            mapScale.ScaleY = scale;
-            mapOffset.X = (viewWidth - bounds.Width * scale) / 2 - bounds.X * scale;
-            mapOffset.Y = (viewHeight - bounds.Height * scale) / 2 - bounds.Y * scale;
+            MapScale.ScaleX = scale;
+            MapScale.ScaleY = scale;
+            MapTranslate.X = (viewWidth - bounds.Width * scale) / 2 - bounds.X * scale;
+            MapTranslate.Y = (viewHeight - bounds.Height * scale) / 2 - bounds.Y * scale;
         }
 
         /// <summary>
         /// 鼠标滚轮：以光标位置为中心放大缩小
         /// </summary>
-        private void MapRoot_MouseWheel(object sender, MouseWheelEventArgs e)
+        private void UserControl_MouseWheel(object sender, MouseWheelEventArgs e)
         {
             if (e.Delta == 0) return;
 
-            double oldScale = mapScale.ScaleX;
+            double oldScale = MapScale.ScaleX;
             double newScale = e.Delta > 0 ? oldScale * ZoomStep : oldScale / ZoomStep;
             newScale = Math.Max(MinScale, Math.Min(newScale, MaxScale));
             if (Math.Abs(newScale - oldScale) < 0.000001) return;
 
             double factor = newScale / oldScale;
-            Point cursor = e.GetPosition(this);
+            Point cursor = e.GetPosition(MapCanvas);
 
-            mapScale.ScaleX = newScale;
-            mapScale.ScaleY = newScale;
-            mapOffset.X = cursor.X - (cursor.X - mapOffset.X) * factor;
-            mapOffset.Y = cursor.Y - (cursor.Y - mapOffset.Y) * factor;
+            MapScale.ScaleX = newScale;
+            MapScale.ScaleY = newScale;
+            MapTranslate.X = cursor.X - (cursor.X - MapTranslate.X) * factor;
+            MapTranslate.Y = cursor.Y - (cursor.Y - MapTranslate.Y) * factor;
 
             e.Handled = true;
         }
 
-        private void MapRoot_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void UserControl_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            //双击回到整图
-            if (e.ClickCount == 2)
-            {
-                FitAll();
-                isMouseDown = false;
-                isDragging = false;
-                e.Handled = true;
-                return;
-            }
-
             isMouseDown = true;
             isDragging = false;
             dragStartPoint = e.GetPosition(this);
-            dragStartOffsetX = mapOffset.X;
-            dragStartOffsetY = mapOffset.Y;
-            //按下就捕获，保证光标移出地图区域后仍能收到移动事件（图标自己的左键行为不受影响）
-            if (Mouse.Captured != MapRoot)
+            dragStartOffsetX = MapTranslate.X;
+            dragStartOffsetY = MapTranslate.Y;
+            //按下就捕获，保证光标移出地图区域后仍能收到移动事件
+            if (Mouse.Captured != MapContainer)
             {
-                Mouse.Capture(MapRoot, CaptureMode.Element);
+                Mouse.Capture(MapContainer, CaptureMode.Element);
             }
         }
 
-        private void MapRoot_PreviewMouseMove(object sender, MouseEventArgs e)
+        private void UserControl_MouseMove(object sender, MouseEventArgs e)
         {
             if (!isMouseDown || e.LeftButton != MouseButtonState.Pressed) return;
 
@@ -175,18 +155,18 @@ namespace AGVDispatchingSystemPrism.Views
             if (!isDragging && Math.Abs(dx) < DragThreshold && Math.Abs(dy) < DragThreshold) return;
 
             isDragging = true;
-            mapOffset.X = dragStartOffsetX + dx;
-            mapOffset.Y = dragStartOffsetY + dy;
-            MapRoot.Cursor = Cursors.SizeAll;
-            //注意：必须捕获到 MapRoot 自己。捕获到 HomeView 的话，MapRoot 不在事件路由里，后续的移动事件收不到，拖一下就停
-            if (Mouse.Captured != MapRoot)
+            MapTranslate.X = dragStartOffsetX + dx;
+            MapTranslate.Y = dragStartOffsetY + dy;
+            MapContainer.Cursor = Cursors.SizeAll;
+            //注意：必须捕获到图层容器自己。捕获到 HomeView 的话，容器不在事件路由里，后续移动事件收不到，拖一下就停
+            if (Mouse.Captured != MapContainer)
             {
-                Mouse.Capture(MapRoot, CaptureMode.Element);
+                Mouse.Capture(MapContainer, CaptureMode.Element);
             }
             e.Handled = true;
         }
 
-        private void MapRoot_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        private void UserControl_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (isDragging)
             {
@@ -196,23 +176,30 @@ namespace AGVDispatchingSystemPrism.Views
         }
 
         /// <summary>
+        /// 双击：整张地图居中显示
+        /// </summary>
+        private void UserControl_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            FitAll();
+            isMouseDown = false;
+            isDragging = false;
+            e.Handled = true;
+        }
+
+        /// <summary>
         /// 结束拖动：释放鼠标捕获，恢复光标
         /// </summary>
         private void EndDrag()
         {
-            //不管有没有真正拖动，都要把捕获放掉，否则鼠标会一直被 MapRoot 占着
-            if (Mouse.Captured == MapRoot)
+            //不管有没有真正拖动，都要把捕获放掉，否则鼠标会一直被容器占着
+            if (Mouse.Captured == MapContainer)
             {
                 Mouse.Capture(null);
             }
-            MapRoot.Cursor = null;
-            isMouseDown = false;
-            isDragging = false;
-        }
-
-        private void MapRoot_LostMouseCapture(object sender, MouseEventArgs e)
-        {
-            MapRoot.Cursor = null;
+            if (MapContainer != null)
+            {
+                MapContainer.Cursor = null;
+            }
             isMouseDown = false;
             isDragging = false;
         }

@@ -15,7 +15,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public TaskMaterialMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
 
         public override void BtnOne()
@@ -43,6 +43,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 bool b = GlobalValues.GetData().Delete<TaskMaterialInfo>(taskMaterialInfo);
                 if (b) GrowlModel.Success($"删除数据成功！");
                 else GrowlModel.Error($"删除数据失败！");
+                BtnOne();
             }
             catch (Exception ex)
             {

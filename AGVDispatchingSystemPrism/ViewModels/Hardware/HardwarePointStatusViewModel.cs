@@ -1,6 +1,6 @@
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
-using AGVDispatchingSystemPrism.Models;
+using AGVDispatchingSystemPrism.Model;
 using Prism.Regions;
 using Prism.Services.Dialogs;
 using System;
@@ -16,20 +16,57 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public HardwarePointStatusViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-          
+            //BtnOne();
         }
+        //public override void BtnOne()
+        //{
+        //    try
+        //    {
+        //        Lists.Clear();
+        //        GrowlModel.Success($"刷新数据成功！");
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        GrowlModel.Error($"刷新数据报错：{ex.Message}！");
+        //    }
+        //}
+
+        /// <summary>
+        /// 默认刷新查询 20241223
+        /// </summary>
         public override void BtnOne()
         {
             try
             {
                 Lists.Clear();
-                GrowlModel.Success($"刷新数据成功！");
+                var hps = GlobalValues.GetData().Query<HardwarePointInfo>(x => x.isenable); //20250101
+                List<HardwarePointResult> querylists = new List<HardwarePointResult>();
+                string time = StringProcess.NowTime;
+                foreach (var hp in hps)
+                {
+                    HardwarePointResult hardwarePointResult = new HardwarePointResult();
+                    hardwarePointResult.HardwarePointInfo = hp;
+                    hardwarePointResult.updatetime = time;
+                    var pLCParentServer = PLCServerModel.pLCParentServers.FirstOrDefault(x => x.hardwarePLCInfo.id == hp.hardwareplcinfoid);
+                    if (pLCParentServer == null)
+                    {
+                        hardwarePointResult.result = $"PLC未建立对象/PLC未连接-【{hp.hardwareplcinfoid}】";
+                        continue;
+                    }
+                    pLCParentServer.ReadValue(hp, null, out object result);
+                    hardwarePointResult.result = result;
+                    querylists.Add(hardwarePointResult);
+                }
+                Lists.AddRange(querylists);
+                GrowlModel.Success($"刷新成功！");
             }
             catch (Exception ex)
             {
-                GrowlModel.Error($"刷新数据报错：{ex.Message}！");
+                GrowlModel.Error($"{ex.Message}！");
             }
         }
+
+
         /// <summary>
         /// 写入数据
         /// </summary>
@@ -49,6 +86,9 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 GrowlModel.Error($"新增数据报错：{ex.Message}!");
             }
         }
+
+
+
         /// <summary>
         /// 模糊查询
         /// </summary>

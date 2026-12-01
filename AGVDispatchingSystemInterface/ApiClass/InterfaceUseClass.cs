@@ -1,9 +1,9 @@
 using AGVDispatchingSystemEFModel;
-using AGVDispatchingSystemInterface;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -11,7 +11,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace AGVDispatchingSystemPrism.Models
+namespace AGVDispatchingSystemInterface
 {
     public class InterfaceUseClass
     {
@@ -21,26 +21,7 @@ namespace AGVDispatchingSystemPrism.Models
         {
             LogClass = new LogClass("接口日志记录");
         }
-        public bool WritePostOrGet(bool ispost,int addresstype, object lists,ref string strResult)
-        {
-            bool b = false;
-            var sysaddress = GlobalValues.GetData().FirstOrDefault<SysAddressInfo>(x => x.addresstype == addresstype&&x.isenable);
-            if (sysaddress == null||string.IsNullOrEmpty(sysaddress.address))
-            {
-                strResult = $"未找到接口类型-{addresstype}信息或者未启用";
-                return b;
-            }
-            string value=JsonConvert.SerializeObject(lists);
-            if (ispost)
-            {
-                b = WritePost(sysaddress.address, value, ref strResult);
-            }
-            else
-            {
-                b = WriteGet(sysaddress.address, ref strResult);
-            }
-            return b;
-        }
+
         /// <summary>
         /// Post请求
         /// </summary>
@@ -48,13 +29,12 @@ namespace AGVDispatchingSystemPrism.Models
         /// <param name="value"></param>
         /// <param name="strResult"></param>
         /// <returns></returns>
-        private bool WritePost(string url, string value, ref string strResult)
+        public bool WritePost(string url, string value, ref string strResult)
         {
             bool b = false;
-            LogClass.Push($"接口地址：{url} 传入参数：{value}");
+            LogClass.Push($"传入参数：{value}");
             try
             {
-
                 using (var client = new HttpClient())
                 {
                     client.Timeout = new TimeSpan(0, 0, 10);
@@ -72,29 +52,27 @@ namespace AGVDispatchingSystemPrism.Models
                     else
                     {
                         strResult = $"上传接口返回接口状态错误：{result.StatusCode}";
-
                     }
                 }
             }
             catch (Exception ex)
             {
                 strResult = $"上传接口引发错误：{ex.Message}";
-
             }
             LogClass.Push($"返回参数：{strResult}");
             return b;
         }
+
         /// <summary>
         /// Get请求
         /// </summary>
         /// <param name="url"></param>
         /// <param name="strResult"></param>
         /// <returns></returns>
-        private bool WriteGet(string url, ref string strResult)
+        public bool WriteGet(string url, ref string strResult)
         {
             try
             {
-                LogClass.Push($"接口地址：{url}");
                 using (var client = new HttpClient())
                 {
                     client.Timeout = new TimeSpan(0, 0, 10);
@@ -119,7 +97,37 @@ namespace AGVDispatchingSystemPrism.Models
                 strResult = $"上传接口引发错误：{ex.Message}";
                 return false;
             }
-
         }
+
+        /// <summary>
+        /// 通用实体模型验证（DataAnnotations 特性校验）
+        /// </summary>
+        /// <typeparam name="T">模型实体类型</typeparam>
+        /// <param name="model">待校验实体对象</param>
+        /// <param name="errorMsg">校验失败错误信息</param>
+        /// <returns>true-校验通过 false-校验失败</returns>
+        public static bool Validate<T>(T model, out string errorMsg)
+        {
+            errorMsg = string.Empty;
+
+            // 空对象直接拦截
+            if (model == null)
+            {
+                errorMsg = "入参实体不能为空";
+                return false;
+            }
+
+            var context = new ValidationContext(model);
+            var results = new List<ValidationResult>();
+            bool isValid = Validator.TryValidateObject(model, context, results, true);
+
+            if (!isValid && results.Any())
+            {
+                errorMsg = $"入参校验失败：{string.Join("；", results.Select(x => x.ErrorMessage))}";
+            }
+
+            return isValid;
+        }
+
     }
 }

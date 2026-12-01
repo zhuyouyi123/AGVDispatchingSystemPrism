@@ -16,7 +16,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public TaskTypeMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
 
         /// <summary>
@@ -59,22 +59,6 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     remark = taskTypeEnum.Description
                 };
                 GlobalValues.GetData().Insert<TaskTypeInfo>(taskTypeInfo);
-            }
-        }
-
-        public override void BtnFive()
-        {
-            try
-            {
-                DialogParameters keys = new DialogParameters();
-                keys.Add("Title", List);
-                dialogService.ShowDialog("TaskTypeDialog", keys, callback =>
-                {
-                });
-            }
-            catch (Exception ex)
-            {
-                GrowlModel.Error($"打开数据报错：{ex.Message}!");
             }
         }
     }

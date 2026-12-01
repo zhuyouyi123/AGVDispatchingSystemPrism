@@ -26,7 +26,6 @@ namespace AGVDispatchingSystemPrism.Common
         public DelegateCommand BtnFourCommand { get; set; }
 
         public DelegateCommand BtnFiveCommand { get; set; }
-        public DelegateCommand BtnSixCommand { get; set; }
         public DelegateCommand<object> BtnElevenCommand { get; set; }
 
         public DelegateCommand<object> BtnTwelveCommand { get; set; }
@@ -39,7 +38,7 @@ namespace AGVDispatchingSystemPrism.Common
             set { lists = value; RaisePropertyChanged(); }
         }
 
-        public ObservableCollection<T> hisls { get; set; }
+        public ObservableCollection<T> hisls;
 
         private T list;
 
@@ -64,8 +63,6 @@ namespace AGVDispatchingSystemPrism.Common
             BtnThreeCommand = new DelegateCommand(BtnThree);
             BtnFourCommand = new DelegateCommand(BtnFour);
             BtnFiveCommand = new DelegateCommand(BtnFive);
-            BtnFiveCommand = new DelegateCommand(BtnFive);
-            BtnSixCommand = new DelegateCommand(BtnSix);
             BtnElevenCommand = new DelegateCommand<object>(BtnEleven);
             BtnTwelveCommand = new DelegateCommand<object>(BtnTwelve);
             BtnThirteenCommand = new DelegateCommand<object>(BtnThirteen);
@@ -94,10 +91,7 @@ namespace AGVDispatchingSystemPrism.Common
         {
 
         }
-        public virtual void BtnSix()
-        {
 
-        }
         public virtual void BtnFive()
         {
 
@@ -111,6 +105,8 @@ namespace AGVDispatchingSystemPrism.Common
             {
                 if (List == null) { GrowlModel.Warning("请先选择删除的数据再点击删除按钮！"); return; }
                 if (!GlobalValues.RollEntity.datadeletemanagement) { GrowlModel.Warning("当前用户没有删除数据权限！"); return; }
+
+
                 bool b = GlobalValues.GetData().Delete<T>(List);
                 if (b) GrowlModel.Success($"删除数据成功！");
                 else GrowlModel.Error($"删除数据失败！");
@@ -207,7 +203,6 @@ namespace AGVDispatchingSystemPrism.Common
             {
                 Title = navigationContext.Parameters.GetValue<string>(key);
             }
-            BtnOne();
         }
 
         public bool IsNavigationTarget(NavigationContext navigationContext)

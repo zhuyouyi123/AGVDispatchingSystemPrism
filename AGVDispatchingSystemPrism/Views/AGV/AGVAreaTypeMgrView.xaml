@@ -72,58 +72,56 @@
               ItemsSource="{Binding Lists}" SelectedItem="{Binding List}" Background="Transparent" RowBackground="#294264">
             <DataGrid.Columns>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="60" Binding="{Binding id,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="ID" IsReadOnly="True"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="60" Binding="{Binding areatype,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="区域编号"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="60" Binding="{Binding areatype,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="编号"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="70" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                                        Header="所属地图" SelectedValueBinding="{Binding Path=maptype, UpdateSourceTrigger=PropertyChanged}" 
+                                        Header="地图" SelectedValueBinding="{Binding Path=maptype, UpdateSourceTrigger=PropertyChanged}" 
                                         SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.MapTypeList }"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="150" Binding="{Binding remark,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="区域备注"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-               Header="t1-取满放满" SelectedValueBinding="{Binding Path=tasktype1, UpdateSourceTrigger=PropertyChanged}" 
+               Header="任务类型1" SelectedValueBinding="{Binding Path=tasktype1, UpdateSourceTrigger=PropertyChanged}" 
                SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.TaskTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-               Header="t2-取空放空" SelectedValueBinding="{Binding Path=tasktype2, UpdateSourceTrigger=PropertyChanged}" 
+               Header="任务类型2" SelectedValueBinding="{Binding Path=tasktype2, UpdateSourceTrigger=PropertyChanged}" 
                SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.TaskTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-               Header="t3-取满取空" SelectedValueBinding="{Binding Path=tasktype3, UpdateSourceTrigger=PropertyChanged}" 
+               Header="任务类型3" SelectedValueBinding="{Binding Path=tasktype3, UpdateSourceTrigger=PropertyChanged}" 
                SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.TaskTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-               Header="t4-放满放空" SelectedValueBinding="{Binding Path=tasktype4, UpdateSourceTrigger=PropertyChanged}" 
+               Header="任务类型4" SelectedValueBinding="{Binding Path=tasktype4, UpdateSourceTrigger=PropertyChanged}" 
                SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.TaskTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-               Header="t5-取空取满" SelectedValueBinding="{Binding Path=tasktype5, UpdateSourceTrigger=PropertyChanged}" 
+               Header="任务类型5" SelectedValueBinding="{Binding Path=tasktype5, UpdateSourceTrigger=PropertyChanged}" 
                SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.TaskTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-               Header="t6-放空放满" SelectedValueBinding="{Binding Path=tasktype6, UpdateSourceTrigger=PropertyChanged}" 
+               Header="任务类型6" SelectedValueBinding="{Binding Path=tasktype6, UpdateSourceTrigger=PropertyChanged}" 
+               SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.TaskTypeList }"/>
+                <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
+               Header="任务类型7" SelectedValueBinding="{Binding Path=tasktype7, UpdateSourceTrigger=PropertyChanged}" 
                SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.TaskTypeList }"/>
 
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="区1取满放满" SelectedValueBinding="{Binding Path=areatype1, UpdateSourceTrigger=PropertyChanged}" 
+                          Header="区域1" SelectedValueBinding="{Binding Path=areatype1, UpdateSourceTrigger=PropertyChanged}" 
                           SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.AreaTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="区2取空放空" SelectedValueBinding="{Binding Path=areatype2, UpdateSourceTrigger=PropertyChanged}" 
+                          Header="区域2" SelectedValueBinding="{Binding Path=areatype2, UpdateSourceTrigger=PropertyChanged}" 
                           SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.AreaTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="区3取满取空" SelectedValueBinding="{Binding Path=areatype3, UpdateSourceTrigger=PropertyChanged}" 
+                          Header="区域3" SelectedValueBinding="{Binding Path=areatype3, UpdateSourceTrigger=PropertyChanged}" 
                           SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.AreaTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="区4放满放空" SelectedValueBinding="{Binding Path=areatype4, UpdateSourceTrigger=PropertyChanged}" 
+                          Header="区域4" SelectedValueBinding="{Binding Path=areatype4, UpdateSourceTrigger=PropertyChanged}" 
                           SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.AreaTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="区5取空取满" SelectedValueBinding="{Binding Path=areatype5, UpdateSourceTrigger=PropertyChanged}" 
+                          Header="区域5" SelectedValueBinding="{Binding Path=areatype5, UpdateSourceTrigger=PropertyChanged}" 
                           SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.AreaTypeList }"/>
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="区6放空放满" SelectedValueBinding="{Binding Path=areatype6, UpdateSourceTrigger=PropertyChanged}" 
+                          Header="区域6" SelectedValueBinding="{Binding Path=areatype6, UpdateSourceTrigger=PropertyChanged}" 
                           SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.AreaTypeList }"/>
 
                 <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
                           Header="刷新类型" SelectedValueBinding="{Binding Path=automatictype, UpdateSourceTrigger=PropertyChanged}" 
                           SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.AutomaticTypeEnumList }"/>
-                <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="请求" SelectedValueBinding="{Binding Path=reqsource, UpdateSourceTrigger=PropertyChanged}" 
-                          SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.WMSReqSources }"/>
-                <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
-                          Header="库区" SelectedValueBinding="{Binding Path=warehouse, UpdateSourceTrigger=PropertyChanged}" 
-                          SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.WMSWareHouses }"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="150" Binding="{Binding remark,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="备注"/>
+           
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

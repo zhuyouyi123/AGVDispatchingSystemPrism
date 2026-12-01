@@ -49,13 +49,10 @@ namespace AGVDispatchingSystemPrism.ViewModels
                             if (station.station != s.station)
                             {
                                 LineViewModel lineViewModel = new LineViewModel();
-                                double x1, y1, x2, y2;
-                                GlobalValues.MapToCanvas(station.x, station.y, out x1, out y1, height);
-                                GlobalValues.MapToCanvas(s.x, s.y, out x2, out y2, height);
-                                lineViewModel.X1 = x1;
-                                lineViewModel.Y1 = y1;
-                                lineViewModel.X2 = x2;
-                                lineViewModel.Y2 = y2;
+                                lineViewModel.X1 = Math.Abs((station.x + GlobalValues.GetSetting().OffsetX) * GlobalValues.GetSetting().StationProportionX);
+                                lineViewModel.Y1 = Math.Abs((station.y - GlobalValues.GetSetting().OffsetY) * GlobalValues.GetSetting().StationProportionY) + height;
+                                lineViewModel.X2 = Math.Abs((s.x + GlobalValues.GetSetting().OffsetX) * GlobalValues.GetSetting().StationProportionX);
+                                lineViewModel.Y2 = Math.Abs((s.y - GlobalValues.GetSetting().OffsetY) * GlobalValues.GetSetting().StationProportionY) + height;
                                 lineViewModel.station1 = station.station;
                                 lineViewModel.station2 = s.station;
                                 lineViewModel.Stroke = ColorProcess.PathTotal;

@@ -12,11 +12,11 @@ namespace AGVDispatchingSystemPrism.Models
 
         public float Coord_X
         {
-            get => _coord_X;
+            get=> _coord_X;
             set
             {
                 _coord_X = value;
-                Model.AGVViewModel.Location = new Point((int)_coord_X, (int)_coord_Y);
+                Model.AGVViewModel.Location = new Point((int)_coord_X,(int) _coord_Y);
             }
         }
         public float Coord_Y
@@ -35,7 +35,7 @@ namespace AGVDispatchingSystemPrism.Models
             set
             {
                 confidence = value;
-                Model.AGVViewModel.Confidence = confidence.ToString("f2");
+                Model.AGVViewModel.Confidence =confidence.ToString("f2");
             }
         }
         private bool _alarm;

@@ -1,6 +1,6 @@
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
-using AGVDispatchingSystemPrism.Models;
+using AGVDispatchingSystemPrism.Model;
 using ImTools;
 using Prism.Mvvm;
 using Prism.Regions;

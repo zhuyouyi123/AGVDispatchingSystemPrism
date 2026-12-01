@@ -3,12 +3,11 @@ using AGVDispatchingSystemPrism.Common;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Net.NetworkInformation;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace AGVDispatchingSystemPrism.Models
+namespace AGVDispatchingSystemPrism.Model
 {
     public class PLCParentServer
     {
@@ -30,7 +29,7 @@ namespace AGVDispatchingSystemPrism.Models
         {
 
         }
-        public virtual bool? ReadValue(HardwarePointInfo hardwarePointInfo, object value, out object result)
+        public virtual bool ReadValue(HardwarePointInfo hardwarePointInfo, object value, out object result)
         {
             result = null;
             return false;
@@ -39,7 +38,6 @@ namespace AGVDispatchingSystemPrism.Models
         {
 
         }
-
         public bool IsPing()
         {
             using (var ping = new Ping())
@@ -48,7 +46,6 @@ namespace AGVDispatchingSystemPrism.Models
                 return reply.Status == IPStatus.Success;
             }
         }
-
 
         public string RetCode(char c, string result)
         {
@@ -59,25 +56,6 @@ namespace AGVDispatchingSystemPrism.Models
 
             }
             return result;
-        }
-        /// <summary>
-        /// Modbus16点位
-        /// </summary>
-        /// <param name="result"></param>
-        /// <param name="bitpoint"></param>
-        /// <returns></returns>
-        public bool BinarySystem(ushort result, int bitpoint)
-        {
-            bool b = false;
-            string binaryString = Convert.ToString(result, 2);
-            int length = binaryString.Length;
-            for (int i = 0; i < 16 - length; i++)
-            {
-                binaryString = '0' + binaryString;
-            }
-            char c = binaryString[15 - bitpoint];
-            b = c == '1';
-            return b;
         }
 
         public bool SystemBinary(ushort result, int bitpoint, bool writevalue, out int wresult)
@@ -101,6 +79,28 @@ namespace AGVDispatchingSystemPrism.Models
             }
             wresult = Convert.ToInt32(str, 2);
             b = true;
+            return b;
+        }
+
+
+
+        /// <summary>
+        /// Modbus16点位
+        /// </summary>
+        /// <param name="result"></param>
+        /// <param name="bitpoint"></param>
+        /// <returns></returns>
+        public bool BinarySystem(ushort result, int bitpoint)
+        {
+            bool b = false;
+            string binaryString = Convert.ToString(result, 2);
+            int length = binaryString.Length;
+            for (int i = 0; i < 16 - length; i++)
+            {
+                binaryString = '0' + binaryString;
+            }
+            char c = binaryString[15 - bitpoint];
+            b = c == '1';
             return b;
         }
 
@@ -187,29 +187,6 @@ namespace AGVDispatchingSystemPrism.Models
 
 
         public string ByteModbusStringOne(ushort[] data)
-        {
-            bool iszero = true;
-            List<byte> bs = new List<byte>();
-            foreach (var d in data)
-            {
-                var b = BitConverter.GetBytes(d);
-                if (d != 0)
-                {
-                    bs.AddRange(b.ToList());
-                }
-                if (d != 0 && iszero)
-                {
-                    iszero = false;
-                }
-            }
-            string result = iszero ? string.Empty : Encoding.ASCII.GetString(bs.ToArray()); //strData;
-            result = RetCode('\0', result);
-            result = RetCode('\r', result);
-            result = RetCode(' ', result);
-            return result;
-        }
-
-        public string ByteModbusStringOne(int[] data)
         {
             bool iszero = true;
             List<byte> bs = new List<byte>();

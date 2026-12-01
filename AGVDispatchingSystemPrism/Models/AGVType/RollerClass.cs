@@ -64,9 +64,9 @@ namespace AGVDispatchingSystemPrism.Models
             }
             while (GlobalValues.isClosing && AGVActionTimeOut && AGVModel.IsWalking)
             {
-                if (AGVModel.AGVStateServer.BReadOnly110 == value)
-                {
-                    b = true;
+                    if (AGVModel.AGVStateServer.BReadOnly110 == value )
+                    {
+                        b = true;
                     return b;
                 }
                 else
@@ -157,10 +157,10 @@ namespace AGVDispatchingSystemPrism.Models
             while (GlobalValues.isClosing && AGVActionTimeOut && AGVModel.IsWalking)
             {
                 //if (AGVModel.AGVStateServer.BReadOnly113 == value && AGVModel.AGVStateServer.ReadWrite114 == 2)//2
-                if (AGVModel.AGVStateServer.BReadOnly113 == value)//2
+                    if (AGVModel.AGVStateServer.BReadOnly113 == value)//2
 
-                {
-                    b = true;
+                    {
+                        b = true;
                     return b;
                 }
                 else
@@ -189,10 +189,10 @@ namespace AGVDispatchingSystemPrism.Models
             while (GlobalValues.isClosing && AGVActionTimeOut && AGVModel.IsWalking)
             {
                 //if (AGVModel.AGVStateServer.BReadOnly114 == value && AGVModel.AGVStateServer.ReadWrite114 == 1)//写入true + 1读取进料中
-                if (AGVModel.AGVStateServer.BReadOnly114 == value)//写入true + 1读取进料中
+                    if (AGVModel.AGVStateServer.BReadOnly114 == value )//写入true + 1读取进料中
 
-                {
-                    b = true;
+                    {
+                        b = true;
                     return b;
                 }
                 else
@@ -221,10 +221,10 @@ namespace AGVDispatchingSystemPrism.Models
             while (GlobalValues.isClosing && AGVActionTimeOut && AGVModel.IsWalking)
             {
                 //if (AGVModel.AGVStateServer.BReadOnly115 == value && AGVModel.AGVStateServer.ReadWrite114 == 1)
-                if (AGVModel.AGVStateServer.BReadOnly115 == value)
+                    if (AGVModel.AGVStateServer.BReadOnly115 == value )
 
-                {
-                    b = true;
+                    {
+                        b = true;
                     return b;
                 }
                 else
@@ -252,7 +252,7 @@ namespace AGVDispatchingSystemPrism.Models
             }
             while (GlobalValues.isClosing && AGVActionTimeOut && AGVModel.IsWalking)
             {
-                if (AGVModel.AGVStateServer.BReadOnly116 == value)
+                if (AGVModel.AGVStateServer.BReadOnly116 == value )
                 {
                     b = true;
                     return b;
@@ -441,7 +441,7 @@ namespace AGVDispatchingSystemPrism.Models
         }
 
 
-
+    
         /// <summary>
         /// 复位开关门
         /// </summary>
@@ -491,7 +491,7 @@ namespace AGVDispatchingSystemPrism.Models
             }
             return b;
         }
-
+ 
         /// <summary>
         /// 人工确认按钮判断di0
         /// </summary>

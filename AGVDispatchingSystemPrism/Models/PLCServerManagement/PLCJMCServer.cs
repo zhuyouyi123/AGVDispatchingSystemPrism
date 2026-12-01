@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using static MCProtocol.Mitsubishi;
 
-namespace AGVDispatchingSystemPrism.Models
+namespace AGVDispatchingSystemPrism.Model
 {
     public class PLCJMCServer : PLCParentServer
     {
@@ -18,11 +18,11 @@ namespace AGVDispatchingSystemPrism.Models
 
         }
 
-        public override bool? ReadValue(HardwarePointInfo item, object value, out object result)
+        public override bool ReadValue(HardwarePointInfo item, object value, out object result)
         {
             lock (lockobj)
             {
-                bool? b = null;
+                bool b = false ;
                 result = null;
                 try
                 {
@@ -31,8 +31,6 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         Close();
                         result = "进行尝试重连！";
-                        var b1 = IsPing();
-                        if (!b1) return b;
                         mcProtocolTcp = new McProtocolTcp(hardwarePLCInfo.plcip, hardwarePLCInfo.plcport, (McFrame)hardwarePLCInfo.mctype);
                         mcProtocolTcp.Open().GetAwaiter().GetResult();
                         return b;
@@ -82,7 +80,7 @@ namespace AGVDispatchingSystemPrism.Models
         {
             return mcProtocolTcp?.Connected == true ? true : false;
         }
-        public override void Close()
+        public override async void Close()
         {
             try
             {
@@ -107,8 +105,6 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         Close();
                         LogClass.Push($"进行尝试重连！");
-                        var b1 = IsPing();
-                        if (!b1) return ;
                         mcProtocolTcp = new McProtocolTcp(hardwarePLCInfo.plcip, hardwarePLCInfo.plcport, (McFrame)hardwarePLCInfo.mctype);
                         mcProtocolTcp.Open().GetAwaiter().GetResult();
                         return ;

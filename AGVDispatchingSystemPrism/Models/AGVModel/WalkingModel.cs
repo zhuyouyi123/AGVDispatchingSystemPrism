@@ -1,22 +1,25 @@
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
+using AGVDispatchingSystemPrism.Model;
 using AGVDispatchingSystemPrism.Properties;
-using DryIoc;
 using log4net;
 using Newtonsoft.Json;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Policy;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Web.Http.Results;
 using System.Windows.Documents;
-using System.Windows.Media.Media3D;
 
 namespace AGVDispatchingSystemPrism.Models
 {
     public class WalkingModel
     {
+        #region 基础属性
 
         /// <summary>
         /// 记录时间的起始时间  20240413
@@ -45,15 +48,24 @@ namespace AGVDispatchingSystemPrism.Models
 
         public List<int> WalkingRoute { get; set; } = new List<int>();
 
-
         public List<StationPackage> walkingRoutePackage = new List<StationPackage>();
 
+        #endregion 基础属性
+
+        #region 构造函数
 
         public WalkingModel(AGVModel aGVModel)
         {
             this.AGVModel = aGVModel;
         }
 
+        #endregion 构造函数
+
+        #region 初始化重置方法
+
+        /// <summary>
+        /// 重置所有路径、站点、状态数据
+        /// </summary>
         public void ReturnInitial()
         {
             Path_Total.Clear();
@@ -63,10 +75,50 @@ namespace AGVDispatchingSystemPrism.Models
             AGVModel.PathViewModel.PathClear();
         }
 
+        /// <summary>
+        /// 初始化路径与站点信息
+        /// </summary>
+        /// <param name="path"></param>
+        /// <param name="taskActionDetailInfo"></param>
+        public void InitPath(IEnumerable<int> path, TaskActionDetailInfo taskActionDetailInfo)
+        {
+            foreach (var index in path)
+            {
+                StationPackage stationPackage = new StationPackage()
+                {
+                    station = index,
+                };
+                if (index == taskActionDetailInfo.station)
+                {
+                    stationPackage.taskActionDetails.Add(taskActionDetailInfo);
+                }
+                walkingRoutePackage.Add(stationPackage);
+            }
+            Path_Total.AddRange(path);
+            Path_Left.AddRange(path);
+            AGVModel.PathViewModel.Path_Total(Path_Total);
+        }
 
-        #region 站点释放
-        //20240702  新版
+        #endregion 初始化重置方法
+
+        #region 站点占用与释放（线程安全）
+
+        /// <summary>
+        /// 线程锁对象（20240702-新版）
+        /// </summary>
         private string lockDequeue = "WalkingModel";
+
+        /// <summary>
+        /// 占用站点
+        /// </summary>
+        public void Enqueue(StationPackage stationPackage)
+        {
+            lock (lockDequeue)
+            {
+                stationPackage.isOccupy = true;
+            }
+        }
+
 
         /// <summary>
         /// 无法释放前置站点
@@ -80,11 +132,11 @@ namespace AGVDispatchingSystemPrism.Models
                 {
                     if (Path_Total.Count != 0)
                     {
-                        StationPackage stationPackage = walkingRoutePackage.FirstOrDefault(x => x.station == AGVPreviousStation && x.isIssue && !x.isRelease);
+                        StationPackage stationPackage = walkingRoutePackage.FirstOrDefault(x => x.station == AGVPreviousStation && x.isOccupy && !x.isRelease);
                         if (stationPackage != null)
                         {
-                            AGVModel.logclass.Push($"站点【{AGVPreviousStation}】!任务编号【{AGVModel.TaskInfo?.id}】");
-                            var lists = walkingRoutePackage.Where(x => x.isIssue && !x.isRelease);
+                            //AGVModel.logclass.Push($"准备释放站点【{AGVPreviousStation}】，任务编号id【{AGVModel.TaskInfo?.id}】");
+                            var lists = walkingRoutePackage.Where(x => x.isOccupy && !x.isRelease);
                             foreach (var list in lists)
                             {
                                 if (list.station == AGVPreviousStation) break;
@@ -103,14 +155,17 @@ namespace AGVDispatchingSystemPrism.Models
                 }
             }
         }
-        #endregion
-        public void Enqueue(StationPackage stationPackage)
-        {
-            lock (lockDequeue)
-            {
-                stationPackage.isIssue = true;
-            }
-        }
+
+        #endregion 站点占用与释放（线程安全）
+
+        #region 路径规划与避让
+
+        /// <summary>
+        /// 生成任务完整路径
+        /// </summary>
+        /// <param name="aGVCurrentStation"></param>
+        /// <param name="taskActionDetailInfos"></param>
+        /// <returns></returns>
         public List<int> TaskObjPath(int aGVCurrentStation, IEnumerable<TaskActionDetailInfo> taskActionDetailInfos)
         {
             try
@@ -133,23 +188,18 @@ namespace AGVDispatchingSystemPrism.Models
 
                     AGVModel.logclass.Push($"动作起点【{currentstation}】,目标站点【{taskActionDetailInfo.station}】!任务编号：【{AGVModel.TaskInfo.taskid}】");
                     var path = GlobalValues.GetStationNetwork().CalcShortestRoute(currentstation, taskActionDetailInfo.station);
-                    if ((path == null||path.Count==0) && aGVCurrentStation != taskActionDetailInfo.station)
+                    if ((path == null || path.Count == 0) && aGVCurrentStation != taskActionDetailInfo.station)
                     {
                         AGVModel.logclass.Push($"动作起点【{currentstation}】到目标站点【{taskActionDetailInfo.station}】没有规划路径!任务编号：【{AGVModel.TaskInfo.taskid}】");
                         return null;
                     }
-                    if (path.Count == 0)
-                    {
-                        path.Add(taskActionDetailInfo.station);
-                        path.Add(taskActionDetailInfo.station);
-                    }
-                    path.RemoveAt(0);
+                    //path.RemoveAt(0);
                     InitPath(path, taskActionDetailInfo);
                     paths.AddRange(path);
                     currentstation = taskActionDetailInfo.station;
                 }
                 int index = 0;
-                foreach(var item in  walkingRoutePackage)
+                foreach (var item in walkingRoutePackage)
                 {
                     item.index = index;
                     index++;
@@ -169,6 +219,13 @@ namespace AGVDispatchingSystemPrism.Models
                 return null;
             }
         }
+
+        /// <summary>
+        /// 避让路径插入（原路退回）
+        /// </summary>
+        /// <param name="pIndex"></param>
+        /// <param name="pindex"></param>
+        /// <param name="path"></param>
         public void ADDPath(int pIndex, int pindex, List<int> path)
         {
             int laststation = path.Last();
@@ -185,13 +242,15 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         station = laststation,
                         action = (int)AGVActionEnum.SysStatus05,
-                        createtime = StringProcess.NowTime,
+                        //createtime = StringProcess.NowTime,
+                        createtime = StringProcess.NowTime3,
                     };
                     var taskActionDetailInfo2 = new TaskActionDetailInfo()
                     {
                         station = laststation,
                         action = (int)AGVActionEnum.SysStatus06,
-                        createtime = StringProcess.NowTime,
+                        //createtime = StringProcess.NowTime,
+                        createtime = StringProcess.NowTime3,
                     };
                     stationPackage.taskActionDetails.Add(taskActionDetailInfo1);
                     stationPackage.taskActionDetails.Add(taskActionDetailInfo2);
@@ -234,6 +293,12 @@ namespace AGVDispatchingSystemPrism.Models
             AGVModel.logclass.Push(stringBuilder.ToString());
         }
 
+        /// <summary>
+        /// 避让路径插入（新路执行）
+        /// </summary>
+        /// <param name="pIndex"></param>
+        /// <param name="pindex"></param>
+        /// <param name="path"></param>
         public void ADDPath(int pIndex, int pindex, List<int> path1, List<int> path2)
         {
             int laststation = path1.Last();
@@ -297,26 +362,10 @@ namespace AGVDispatchingSystemPrism.Models
             }
             AGVModel.logclass.Push(stringBuilder.ToString());
         }
-        public void InitPath(IEnumerable<int> path, TaskActionDetailInfo taskActionDetailInfo)
-        {
-            foreach (var index in path)
-            {
-                StationPackage stationPackage = new StationPackage()
-                {
-                    station = index,
-                };
-                if (index == taskActionDetailInfo.station)
-                {
-                    stationPackage.taskActionDetails.Add(taskActionDetailInfo);
-                }
-                walkingRoutePackage.Add(stationPackage);
-            }
-            Path_Total.AddRange(path);
-            Path_Left.AddRange(path);
-            var height = AGVModel.agvinfo.ismapheight ? GlobalValues.GetSetting().MapNameHeight : 0;
-            AGVModel.PathViewModel.Path_Total(Path_Total, height);
-        }
 
+        #endregion 路径规划与避让
+
+        #region 动作执行总入口
         public bool LoadAction(TaskActionDetailInfo taskActionDetailInfo)
         {
             bool b = false;
@@ -325,302 +374,1071 @@ namespace AGVDispatchingSystemPrism.Models
                 switch ((AGVActionEnum)taskActionDetailInfo.action)
                 {
                     #region AGV车体控制动作
-                    case AGVActionEnum.AGVRadar01://AGV点位下降
-                        b = AGVModel.agvsuperclass.ForkLift(0, false);
-                        break;
-                    case AGVActionEnum.AGVRadar02://AGV点位上升
-                        b = AGVModel.agvsuperclass.ForkLift(0, true);
-                        break;
-                    case AGVActionEnum.AGVRadar03://AGV高度举升
+                    case AGVActionEnum.AGVFetch://1-AGV点位下降
                         b = AGVModel.agvsuperclass.ForkLift((float)taskActionDetailInfo.height, true);
                         break;
-                    case AGVActionEnum.AGVRadar04://AGV高度检测并举升
+                    case AGVActionEnum.AGVFeed://2-AGV点位上升
+                        b = AGVModel.agvsuperclass.ForkLift((float)taskActionDetailInfo.height, true);
+                        break;
+                    case AGVActionEnum.AGVForkLift01://3-AGV高度举升
+                        b = AGVModel.agvsuperclass.ForkLift((float)taskActionDetailInfo.height, true);
+                        break;
+                    case AGVActionEnum.AGVForkLift02://4-AGV高度检测并举升
                         b = AGVModel.agvsuperclass.IsHeightForkLift((float)taskActionDetailInfo.frontheight, (float)taskActionDetailInfo.height, true);
                         break;
-                    case AGVActionEnum.AGVRadar05://AGV有货检测
+                    case AGVActionEnum.AGVDetection01: //5-AGV有货检测
                         b = AGVModel.agvsuperclass.MaterialDetection(true);
                         break;
-                    case AGVActionEnum.AGVRadar06: //AGV无货检测
+                    case AGVActionEnum.AGVDetection02: //6-AGV无货检测
                         b = AGVModel.agvsuperclass.MaterialDetection(false);
                         break;
-                    case AGVActionEnum.AGVRadar07: //AGV发出动作开始提示
-                        b = AGVModel.OpenAudio(GlobalValues.GetSetting().ActionName, true);
+                    case AGVActionEnum.ReleaseAGVQueue://7-释放AGV所在队列
+                        b = AGVModel.ReleaseAGVQueue();
                         break;
-                    case AGVActionEnum.AGVRadar08: //AGV关闭动作开始提示
-                        b = AGVModel.CloseAudio();
-                        break;
-                    case AGVActionEnum.AGVRadar09: //AGV开始执行实时动作
-                        if (AGVModel.AGVActionTask?.Status == TaskStatus.Running)
+                    #endregion AGV车体控制动作
+
+                    #region 缓存架检测
+                    case AGVActionEnum.CacheStatus01://缓存架有货检测-8
+                        //b = AGVModel.agvsuperclass.MaterialDetection02(true);
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
                         {
-                            b = true;
-                        }
-                        else
-                        {
-                            AGVModel.IsAGVAction = true;
-                            AGVModel.AGVActionTask = Task.Factory.StartNew(AGVDetection09, TaskCreationOptions.LongRunning);
-                            b = AGVModel.AGVActionTask?.Status == TaskStatus.Running;
+                            b = AGVModel.agvsuperclass.MaterialDetection02(true);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxMaxTime).Wait();
                         }
                         break;
-                    case AGVActionEnum.AGVRadar10: //AGV结束执行实时动作
-                        AGVModel.IsAGVAction = false;
-                        b = AGVModel.AGVActionTask?.IsCompleted != false;
+                    case AGVActionEnum.CacheStatus02://缓存架无货检测-9
+                        //b = AGVModel.agvsuperclass.MaterialDetection02(false);
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.agvsuperclass.MaterialDetection02(false);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxMaxTime).Wait();
+                        }
                         break;
-                    case AGVActionEnum.AGVRadar11://双举升AGV检测满料-有料
-                        b = AGVModel.agvsuperclass.MaterialDetection2(true);
+                    case AGVActionEnum.DI4_Open://di4开
+                        //b = AGVModel.agvsuperclass.DI4_OpenClose(true);
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.agvsuperclass.DI4_OpenClose(true);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxMaxTime).Wait();
+                        }
                         break;
-                    case AGVActionEnum.AGVRadar12://双举升AGV检测满料-无料
-                        b = AGVModel.agvsuperclass.MaterialDetection2(false);
+                    case AGVActionEnum.DI4_Close://di4关
+                        //b = AGVModel.agvsuperclass.DI4_OpenClose(false);
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.agvsuperclass.DI4_OpenClose(false);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxMaxTime).Wait();
+                        }
                         break;
-                    case AGVActionEnum.AGVRadar13://双举升AGV检测空轴-有料
-                        b = AGVModel.agvsuperclass.MaterialDetection1(true);
-                        break;
-                    case AGVActionEnum.AGVRadar14://双举升AGV检测空轴-无料
-                        b = AGVModel.agvsuperclass.MaterialDetection1(false);
-                        break;
-                    case AGVActionEnum.AGVRadar15://双举升AGV打开前雷达-空轴
-                        b = AGVModel.agvsuperclass.OpenOrCloseFront(true);
-                        break;
-                    case AGVActionEnum.AGVRadar16://双举升AGV关闭前雷达-空轴
-                        b = AGVModel.agvsuperclass.OpenOrCloseFront(false);
-                        break;
-                    case AGVActionEnum.AGVRadar17://双举升AGV打开后雷达-满料
-                        b = AGVModel.agvsuperclass.OpenOrCloseBck(true);
-                        break;
-                    case AGVActionEnum.AGVRadar18://双举升AGV关闭后雷达-满料
-                        b = AGVModel.agvsuperclass.OpenOrCloseBck(false);
-                        break;
-                    case AGVActionEnum.AGVRadar20://双举升AGV左右纠偏
-                        b = AGVModel.agvsuperclass.Deviation(AGVModel.agvinfo.middeviation);
-                        break;
-                    case AGVActionEnum.AGVRadar21://AGV复位动作点位
-                        b = AGVModel.agvsuperclass.Reset();
-                        break;
-                    case AGVActionEnum.AGVRadar22://双举升AGV根据数据宽度调整
-                        b = AGVRadar22(taskActionDetailInfo);
-                        break;
-                    case AGVActionEnum.AGVRadar23://双举升AGV打开左右雷达1
-                        b = AGVModel.agvsuperclass.OpenOrCloseLeftRight01(true);
-                        break;
-                    case AGVActionEnum.AGVRadar24://双举升AGV关闭左右雷达1
-                        b = AGVModel.agvsuperclass.OpenOrCloseLeftRight01(false);
-                        break;
-                    case AGVActionEnum.AGVRadar25://双举升AGV打开左右雷达2
-                        b = AGVModel.agvsuperclass.OpenOrCloseLeftRight02(true);
-                        break;
-                    case AGVActionEnum.AGVRadar26://双举升AGV关闭左右雷达2
-                        b = AGVModel.agvsuperclass.OpenOrCloseLeftRight02(false);
-                        break;
-                    case AGVActionEnum.AGVRadar27://双举升AGV打开触摸屏侧相机自动定位
-                        b = AGVModel.agvsuperclass.OpenFrontCamera();
-                        break;
-                    case AGVActionEnum.AGVRadar28://双举升AGV打开触摸屏对面侧相机自动定位
-                        b = AGVModel.agvsuperclass.OpenBackCamera();
-                        break;
-                    case AGVActionEnum.AGVRadar29://双举升AGV放好状态-放好
-                        b = AGVModel.agvsuperclass.PutAway(0);
-                        break;
-                    case AGVActionEnum.AGVRadar30://双举升AGV放好状态-未放好
-                        b = AGVModel.agvsuperclass.PutAway(1);
-                        break;
-                    case AGVActionEnum.AGVRadar32://双举升AGV根据主机AB轴写入数据类型
-                        b = AGVRadar32(taskActionDetailInfo);
-                        break;
-                    case AGVActionEnum.AGVRadar33://双举升AGV复位AGV取料信号
-                        b = AGVModel.agvsuperclass.IsTake(0);
-                        break;
-                    case AGVActionEnum.AGVRadar34://双举升AGV给AGV当前是取料
-                        b = AGVModel.agvsuperclass.IsTake(1);
-                        break;
-                    #endregion
-
-
-                    #region 缓存架控制检测
-                    case AGVActionEnum.CacheStatus01://缓存架有货检测
-                        b = CacheDevidStatus(taskActionDetailInfo, false);
-                        break;
-                    case AGVActionEnum.CacheStatus02://缓存架无货检测
-                        b = CacheDevidStatus(taskActionDetailInfo, true);
-                        break;
-                    case AGVActionEnum.CacheStatus04://托盘缓存架OHT-申请取货进入并允许
-                        b = DevidStatus01(taskActionDetailInfo, 8, 9, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus05://托盘缓存架OHT-取货完成并收到
-                        b = DevidStatus01(taskActionDetailInfo, 10, 11, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus06://托盘缓存架OHT-申请放货进入并允许
-                        b = DevidStatus01(taskActionDetailInfo, 12, 13, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus07://托盘缓存架OHT-放货完成并收到
-                        b = DevidStatus01(taskActionDetailInfo, 14, 15, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus08://输送线-申请取放货进入并允许
-                        b = DevidStatus01(taskActionDetailInfo, 0, 1, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus09://输送线-取放货完成并收到
-                        b = DevidStatus01(taskActionDetailInfo, 2, 3, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus10://输送线-清空信号
-                        b = DevidStatus01(taskActionDetailInfo, 0, 2, ReadOrWriteType.WriteOrRead, false);
-                        break;
-                    case AGVActionEnum.CacheStatus11://输送线-申请放货进入并允许
-                        b = DevidStatus01(taskActionDetailInfo, 4, 5, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus12://输送线-放货完成并收到
-                        b = DevidStatus01(taskActionDetailInfo, 6, 7, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus13://输送线-放货清空信号
-                        b = DevidStatus01(taskActionDetailInfo, 4, 6, ReadOrWriteType.WriteOrRead, false);
-                        break;
-                    case AGVActionEnum.CacheStatus14://托盘缓存架OHT-取货清空信号
-                        b = DevidStatus01(taskActionDetailInfo, 8, 10, ReadOrWriteType.WriteOrRead, false);
-                        break;
-                    case AGVActionEnum.CacheStatus15://托盘缓存架OHT-放货清空信号
-                        b = DevidStatus01(taskActionDetailInfo, 12, 14, ReadOrWriteType.WriteOrRead, false);
-                        break;
-                    case AGVActionEnum.CacheStatus16://提升机-申请取货进入并允许
-                        b = DevidStatus01(taskActionDetailInfo, 7, 8, true,true);
-                        break;
-                    case AGVActionEnum.CacheStatus17://提升机-取货完成并收到
-                        b = DevidStatus01(taskActionDetailInfo, 9, 10, true, true);
-                        break;
-                    case AGVActionEnum.CacheStatus18://提升机-取货清空信号
-                        b = DevidStatus01(taskActionDetailInfo, 7, 9, ReadOrWriteType.WriteOrRead, false);
-                        break;
-                    case AGVActionEnum.CacheStatus19://提升机-清空任务号
-                        b = DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.WriteOrRead, null);
-                        break;
-                    case AGVActionEnum.CacheStatus20://提升机-托盘类型给0
-                        b = DevidStatus01(taskActionDetailInfo, 11, ReadOrWriteType.WriteOrRead, 0);
-                        break;
-                    case AGVActionEnum.CacheStatus21://提升机-托盘类型给1-空卷筒
-                        b = DevidStatus01(taskActionDetailInfo, 11, ReadOrWriteType.WriteOrRead, 1);
-                        break;
-
-                    #endregion
-
+                    #endregion 缓存架控制检测
 
                     #region 系统内部信息处理
                     case AGVActionEnum.SysStatus01://系统内缓存架解绑
                         b = SysStatus01(taskActionDetailInfo);
                         break;
+
                     case AGVActionEnum.SysStatus02://系统内缓存架绑定
                         b = SysStatus02(taskActionDetailInfo);
                         break;
+
                     case AGVActionEnum.SysStatus03://系统内删除物料信息
                         b = SysStatus03(taskActionDetailInfo);
                         break;
+
                     case AGVActionEnum.SysStatus04://系统内记录取料完成
                         b = GlobalValues.GetTaskProcessModel().UpdateTaskState(AGVModel.agvinfo.devid, AGVModel.TaskInfo, TaskStateEnum.PickServed);
                         break;
+
                     case AGVActionEnum.SysStatus05://系统内记录释放AGV所在队列
                         b = AGVModel.ReleaseAGVQueue();
                         break;
+
                     case AGVActionEnum.SysStatus06://系统内停顿让AGV停顿
                         b = AGVModel.agvsuperclass.Pause();
                         break;
-                    case AGVActionEnum.SysStatus07://输送线送料申请进入
-                        b = SysStatus07(taskActionDetailInfo, WMSInOut.One, InterfaceEnum.WMSApplyEnter);
+
+                    case AGVActionEnum.SysStatus07://16-等待后续任务生成 
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = SysStatus07(AGVModel.TaskInfo);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
                         break;
-                    case AGVActionEnum.SysStatus08://输送线取料申请进入
-                        b = SysStatus07(taskActionDetailInfo, WMSInOut.Two, InterfaceEnum.WMSApplyEnter);
+                    case AGVActionEnum.SysStatus08://系统内缓存架有物料信息
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = SysStatus08(taskActionDetailInfo);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
                         break;
-                    case AGVActionEnum.SysStatus09://输送线送料完成
-                        b = SysStatus07(taskActionDetailInfo, WMSInOut.One, InterfaceEnum.WMSTaskComplete);
+                    #endregion 系统内部信息处理                                         
+
+                    #region 背负车，中复输送线plc
+                    case AGVActionEnum.AGV_ApplyGet://【背负车立库输送线】申请PLC取,等待允许
+                        b = DevidStatus02(taskActionDetailInfo, 4, 5, true);
                         break;
-                    case AGVActionEnum.SysStatus10://输送线取料完成
-                        b = SysStatus07(taskActionDetailInfo, WMSInOut.Two, InterfaceEnum.WMSTaskComplete);
+                    case AGVActionEnum.AGV_GetFinish://【背负车立库输送线】取完成,等待PLC反馈
+                        b = DevidStatus02(taskActionDetailInfo, 6, 7, true);
                         break;
-                    case AGVActionEnum.SysStatus11://系统内缓存架绑定空托
-                        b = SysStatus11(taskActionDetailInfo);
+                    case AGVActionEnum.AGV_ApplyPut://【背负车立库输送线】申请PLC放,等待允许
+                        b = DevidStatus02(taskActionDetailInfo, 0, 1, true);
                         break;
-                    case AGVActionEnum.SysStatus12://系统内缓存架任务释放
-                        b = SysStatus12(taskActionDetailInfo);
+                    case AGVActionEnum.AGV_PutFinish://【背负车立库输送线】取完放,等待PLC反馈
+                        b = DevidStatus02(taskActionDetailInfo, 2, 3, true);
                         break;
-                    case AGVActionEnum.SysStatus13://系统内缓存架禁用
-                        b = SysStatus13(taskActionDetailInfo);
+                    case AGVActionEnum.AGV_PutReset_BeiFu://【背负车立库输送线】复位PLC
+                        DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.Write, false);
+                        DevidStatus01(taskActionDetailInfo, 4, ReadOrWriteType.Write, false);
+
+                        DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.Write, false);
+                        DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.Write, false);
+                        b = true;
                         break;
                     #endregion
 
-                    #region 生产主机对接
-                    case AGVActionEnum.OtherDevice01://辊分主机-是否报警-换料
-                        b = DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.Read, 0);
+                    #region 室外大车，中复输送线plc取货申请
+                    case AGVActionEnum.AGV_ApplyGet_1://【中复立库输送线】AGV申请取货,等待允许-申请1     
+                        if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum < 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
                         break;
-                    case AGVActionEnum.OtherDevice02://辊分主机-复核叫料信号
-                        b = OtherDevice02(taskActionDetailInfo, 1);
+                    case AGVActionEnum.AGV_ApplyGet_2://【中复立库输送线】AGV申请取货,等待允许-申请2    66
+                        if (AGVModel.TaskInfo.leftnum >= 2 && AGVModel.TaskInfo.rightnum >= 2)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 2 && AGVModel.TaskInfo.rightnum < 2)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 2 && AGVModel.TaskInfo.rightnum >= 2)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
                         break;
-                    case AGVActionEnum.OtherDevice03://辊分主机-上料申请进入并收到允许进入
-                        b = DevidStatus01(taskActionDetailInfo, 2, 3, 1, 1);
+                    case AGVActionEnum.AGV_ApplyGet_3://【中复立库输送线】AGV申请取货,等待允许-申请3    67
+                        if (AGVModel.TaskInfo.leftnum >= 3 && AGVModel.TaskInfo.rightnum >= 3)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 3 && AGVModel.TaskInfo.rightnum < 3)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 3 && AGVModel.TaskInfo.rightnum >= 3)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
                         break;
-                    case AGVActionEnum.OtherDevice04://辊分主机-上料纠偏值进行同向纠偏
-                        b = AGVRadar15(taskActionDetailInfo, 4,2.5);
+                    case AGVActionEnum.AGV_GetFinish_1://【中复立库输送线】AGV取货完成,等待反馈-1    68
+                        if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum < 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
                         break;
-                    case AGVActionEnum.OtherDevice05://辊分主机-上料纠偏值进行异向纠偏
-                        b = AGVRadar31(taskActionDetailInfo, 4, 2.5);
+                    case AGVActionEnum.AGV_GetFinish_2://【中复立库输送线】AGV取货完成,等待反馈-2    69
+                        if (AGVModel.TaskInfo.leftnum >= 2 && AGVModel.TaskInfo.rightnum >= 2)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 2 && AGVModel.TaskInfo.rightnum < 2)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 2 && AGVModel.TaskInfo.rightnum >= 2)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
                         break;
-                    case AGVActionEnum.OtherDevice06://辊分主机-上料完成并收到允许离开
-                        b = DevidStatus01(taskActionDetailInfo, 2, 3, 2, 3);
+                    case AGVActionEnum.AGV_GetFinish_3://【中复立库输送线】AGV取货完成,等待反馈-3     70
+                        if (AGVModel.TaskInfo.leftnum >= 3 && AGVModel.TaskInfo.rightnum >= 3)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 3 && AGVModel.TaskInfo.rightnum < 3)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 3 && AGVModel.TaskInfo.rightnum >= 3)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
                         break;
-                    case AGVActionEnum.OtherDevice07://辊分主机-上料允许离开收到
-                        b = DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.WriteOrRead, 7);
-                        break;
-                    case AGVActionEnum.OtherDevice08://辊分主机-信号复位
-                        b = DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.WriteOrRead, 0);
-                        break;
-                    case AGVActionEnum.OtherDevice09://辊分主机-下料申请进入并收到允许进入
-                        b = DevidStatus01(taskActionDetailInfo, 2, 3, 4, 4);
-                        break;
-                    case AGVActionEnum.OtherDevice10://辊分主机-下料离开
-                        b = DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.WriteOrRead, 8);
-                        break;
-                    case AGVActionEnum.OtherDevice11://辊分主机-夹紧完成
-                        b = DevidStatus01(taskActionDetailInfo, 5, ReadOrWriteType.Read, 1);
-                        break;
-                    case AGVActionEnum.OtherDevice12://辊分主机-松开完成
-                        b = DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.Read, 1);
-                        break;
-                    case AGVActionEnum.OtherDevice13://辊分主机-写入条码
-                        b = DevidStatus01(taskActionDetailInfo, 7, ReadOrWriteType.WriteOrRead, AGVModel.TaskInfo.code);
-                        break;
+                    case AGVActionEnum.AGV_GetReset://【中复立库输送线】 取货PLC信号复位     71
+                        bool b0 = false;
+                        bool b4 = false;
+                        bool b2 = false;
+                        bool b6 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.WriteOrRead, false);
+                            DevidStatus01(taskActionDetailInfo, 4, ReadOrWriteType.WriteOrRead, false);
+                            DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.WriteOrRead, false);
+                            DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.WriteOrRead, false);
 
+                            Task.Delay(PineMath.MaxTime).Wait();
+                            b0 = DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.Read, false);
+                            b4 = DevidStatus01(taskActionDetailInfo, 4, ReadOrWriteType.Read, false);
+                            b2 = DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.Read, false);
+                            b6 = DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.Read, false);
+                            if (b0 && b4 && b2 && b6)
+                            {
+                                b = true;
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
 
-
-                    case AGVActionEnum.OtherDevice20://涂布主机-上料口复核叫料信号
-                        b = OtherDevice20(taskActionDetailInfo, 0);
-                        break;
-                    case AGVActionEnum.OtherDevice21://涂布主机-上料送料申请并收到允许进入
-                        b = DevidStatus01(taskActionDetailInfo, 5, 3, 1, 1);
-                        break;
-                    case AGVActionEnum.OtherDevice22://涂布主机-纠偏值进行同向纠偏
-                        b = AGVRadar15(taskActionDetailInfo, 1,1);
-                        break;
-                    case AGVActionEnum.OtherDevice23://涂布主机-纠偏值进行异向纠偏
-                        b = AGVRadar31(taskActionDetailInfo, 1,1);
-                        break;
-                    case AGVActionEnum.OtherDevice24://涂布主机-上料送料到达并松开夹头
-                        b = DevidStatus01(taskActionDetailInfo, 5, 3, 2, 2);
-                        break;
-                    case AGVActionEnum.OtherDevice25://涂布主机-上料送料离开
-                        b = DevidStatus01(taskActionDetailInfo, 5, ReadOrWriteType.WriteOrRead, 3);
-                        break;
-                    case AGVActionEnum.OtherDevice26://涂布主机-信号复位
-                        b = DevidStatus01(taskActionDetailInfo, 5, ReadOrWriteType.WriteOrRead, 0);
-                        break;
-                    case AGVActionEnum.OtherDevice27://涂布主机-下料取料申请进入并收到允许进入
-                        b = DevidStatus01(taskActionDetailInfo, 5, 3, 4, 3);
-                        break;
-                    case AGVActionEnum.OtherDevice28://涂布主机-下料送料到达并夹紧夹头
-                        b = DevidStatus01(taskActionDetailInfo, 5, 3, 5, 4);
-                        break;
-                    case AGVActionEnum.OtherDevice29://涂布主机-下料取料离开
-                        b = DevidStatus01(taskActionDetailInfo, 5, ReadOrWriteType.WriteOrRead, 6);
-                        break;
-                    case AGVActionEnum.OtherDevice30://涂布主机-下料口复核叫料信号
-                        b = OtherDevice31(taskActionDetailInfo, 0);
-                        break;
-                    case AGVActionEnum.OtherDevice31://涂布主机-写入条码
-                        b = DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.WriteOrRead, AGVModel.TaskInfo.code);
+                        //DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.Write, false);
+                        //DevidStatus01(taskActionDetailInfo, 4, ReadOrWriteType.Write, false);
+                        //Task.Delay(PineMath.MaxTime).Wait();
+                        //DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.Write, false);
+                        //DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.Write, false);
+                        //b = true;
                         break;
                     #endregion
+
+                    #region 室外大车，中复输送线plc放货
+                    case AGVActionEnum.AGV_ApplyPut_1://【中复立库输送线】AGV申请放货,等待允许-申请1     
+                        if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum < 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 0, 1, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 4, 5, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
+                        break;
+                    case AGVActionEnum.AGV_PutFinish_1://【中复立库输送线】AGV放货完成,等待反馈-1    68
+                        if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            bool plc1035 = false;
+                            bool plc1034 = false;
+                            plc1035 = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                            plc1034 = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                            if (plc1035 && plc1034)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.leftnum >= 1 && AGVModel.TaskInfo.rightnum < 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 2, 3, true);
+                        }
+                        else if (AGVModel.TaskInfo.leftnum < 1 && AGVModel.TaskInfo.rightnum >= 1)
+                        {
+                            b = DevidStatus02(taskActionDetailInfo, 6, 7, true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
+                        break;
+                    case AGVActionEnum.AGV_PutReset://【中复立库输送线】 放货PLC信号复位    78  
+                        bool f0 = false;
+                        bool f4 = false;
+                        bool f2 = false;
+                        bool f6 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.WriteOrRead, false);
+                            DevidStatus01(taskActionDetailInfo, 4, ReadOrWriteType.WriteOrRead, false);
+                            DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.WriteOrRead, false);
+                            DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.WriteOrRead, false);
+                            Task.Delay(PineMath.MaxTime).Wait();
+                            f0 = DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.Read, false);
+                            f4 = DevidStatus01(taskActionDetailInfo, 4, ReadOrWriteType.Read, false);
+                            f2 = DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.Read, false);
+                            f6 = DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.Read, false);
+                            if (f0 && f4 && f2 && f6)
+                            {
+                                b = true;
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+
+                        //DevidStatus01(taskActionDetailInfo, 0, ReadOrWriteType.Write, false);
+                        //DevidStatus01(taskActionDetailInfo, 4, ReadOrWriteType.Write, false);
+                        //DevidStatus01(taskActionDetailInfo, 2, ReadOrWriteType.Write, false);
+                        //DevidStatus01(taskActionDetailInfo, 6, ReadOrWriteType.Write, false);
+                        //b = true;
+                        break;
+                    #endregion
+
+                    #region  WMS
+                    case AGVActionEnum.btnChange:  // 59  按下换向
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.agvsuperclass.personOk();
+                            if (b) break;
+                            AGVModel.openAudio(false);//20251010
+                            Task.Delay(PineMath.TwoTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.buttonOk://按钮确认di0,生成返空任务  60
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            bool b00 = AGVModel.agvsuperclass.personOk();
+                            if (b00)
+                            {
+                                var taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.devidget == AGVModel.TaskInfo.devidput);
+                                if (taskinfo == null)
+                                {
+                                    b = WMSInterface_KTcall(taskActionDetailInfo, InterfaceEnum.WMS_Kt_Back, AGVModel.TaskInfo);
+                                    if (b)
+                                    {
+                                        AGVModel.logclass.Push($" 【按钮按下, 即将触发返空任务】");
+                                        break;
+                                    }
+                                    Task.Delay(PineMath.MaxTime).Wait();
+                                }
+                            }
+                            else
+                            {
+                                AGVModel.logclass.Push($"等待【按钮按下,生成返空任务】");
+                            }
+                            Task.Delay(PineMath.MidTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.WMS_Put_Apply: //【中复WMS】申请-进入放货-等待允许   61            
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = WMSInterface(taskActionDetailInfo, InterfaceEnum.ApplyEnter, AgvApplyEnum.ApplyWMSPut);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.WMS_Get_Apply: //【中复WMS】申请-进入取货-等待允许   63             
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = WMSInterface(taskActionDetailInfo, InterfaceEnum.ApplyEnter, AgvApplyEnum.ApplyWMSGet);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.WMS_Put_ApplyFinish: //【中复WMS】放货完成  62  
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = WMSInterface(taskActionDetailInfo, InterfaceEnum.TaskComplete, TaskCompleteEnum.WMSPutComplete);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.WMS_Get_ApplyFinish: //【中复WMS】取货完成 64            
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = WMSInterface(taskActionDetailInfo, InterfaceEnum.TaskComplete, TaskCompleteEnum.WMSGetComplete);
+                            if (b) break;
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    #endregion
+
+                    #region 车体充电推块+车门
+                    case AGVActionEnum.BrushReachOut://充电伸出
+                        b = AGVModel.agvsuperclass.W_four123(1);
+                        break;
+                    case AGVActionEnum.BrushReachIn://充电缩回
+                        b = AGVModel.agvsuperclass.W_four123(2);
+                        break;
+                    case AGVActionEnum.LeftDoorOpen://左门开
+                        b = AGVModel.agvsuperclass.W_four124(1);
+                        break;
+                    case AGVActionEnum.LeftDoorOpenOK://左门开到位
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.AGVStateServer.ReadWrite115_bit1 == 1;
+                            if (b)
+                            {
+                                AGVModel.agvsuperclass.W_four124(0);
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.LeftDoorClose://左门关
+                        b = AGVModel.agvsuperclass.W_four124(4);
+                        break;
+                    case AGVActionEnum.LeftDoorCloseOK://左门关到位
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.AGVStateServer.ReadWrite115_bit2 == 1;
+                            if (b)
+                            {
+                                AGVModel.agvsuperclass.W_four124(0);
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.RightDoorOpen://右门开
+                        b = AGVModel.agvsuperclass.W_four124(2);
+                        break;
+                    case AGVActionEnum.RightDoorOpenOK://右门开到位
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.AGVStateServer.ReadWrite115_bit3 == 1;
+                            if (b)
+                            {
+                                AGVModel.agvsuperclass.W_four124(0);
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.RightDoorClose://右门关
+                        b = AGVModel.agvsuperclass.W_four124(5);
+                        break;
+                    case AGVActionEnum.RightDoorCloseOK://右门关到位
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.AGVStateServer.ReadWrite115_bit4 == 1;
+                            if (b)
+                            {
+                                AGVModel.agvsuperclass.W_four124(0);
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.MiddleDoorOpen://开中门
+                        b = AGVModel.agvsuperclass.W_four124(3);
+                        break;
+                    case AGVActionEnum.MiddleDoorOpenOK://开中门到位
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.AGVStateServer.ReadWrite115_bit5 == 1;
+                            if (b)
+                            {
+                                AGVModel.agvsuperclass.W_four124(0);
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.MiddleDoorClose://关中门
+                        b = AGVModel.agvsuperclass.W_four124(6);
+                        break;
+                    case AGVActionEnum.MiddleDoorCloseOK://关中门到位
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            b = AGVModel.AGVStateServer.ReadWrite115_bit6 == 1;
+                            if (b)
+                            {
+                                AGVModel.agvsuperclass.W_four124(0);
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.door_7://【中复室外】7关所有门且升阻挡
+                        b = AGVModel.agvsuperclass.W_four124(7);
+                        break;
+                    case AGVActionEnum.ResetDoor://【中复室外】复位门信号
+                        b = AGVModel.agvsuperclass.W_four124(0);
+                        break;
+                    #endregion 
+
+                    #region 右左一个一个取
+                    case AGVActionEnum.all_109_all://写入agv准备进料/出料                       
+                        b = AGVModel.agvsuperclass.W_zero109(true);
+                        break;
+                    case AGVActionEnum.W_four120://写入agv辊道要进数量
+                        bool r = AGVModel.agvsuperclass.W_four120(AGVModel.TaskInfo.rightnum);
+                        bool l = AGVModel.agvsuperclass.W_four119(AGVModel.TaskInfo.rightnum);
+                        if (l && r)
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.Right_120://读取agv辊道可以进料1
+                        bool r120 = false; bool l119 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            if (AGVModel.TaskInfo.rightnum >= 1 && AGVModel.TaskInfo.leftnum >= 1)
+                            {
+                                r120 = AGVModel.agvsuperclass.R_zero120() == true;
+                                l119 = AGVModel.agvsuperclass.R_zero119() == true;
+                                if (r120 && l119)
+                                {
+                                    b = true;
+                                    break;
+                                }
+                            }
+                            else if (AGVModel.TaskInfo.rightnum >= 1 && !(AGVModel.TaskInfo.leftnum >= 1))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero120() == true;
+                                if (b) break;
+                            }
+                            else if ((AGVModel.TaskInfo.leftnum >= 1 && !(AGVModel.TaskInfo.rightnum >= 1)))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero119() == true;
+                                if (b) break;
+                            }
+                            else
+                            {
+                                b = true; break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.Right_111://写入agv辊道对接设备可以出料1
+                        bool r111 = false; bool l110 = false;
+                        if (AGVModel.TaskInfo.rightnum >= 1 && AGVModel.TaskInfo.leftnum >= 1)
+                        {
+                            r111 = AGVModel.agvsuperclass.W_zero111(true);
+                            l110 = AGVModel.agvsuperclass.W_zero110(true);
+                            if (r111 && r111)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.rightnum >= 1 && !(AGVModel.TaskInfo.leftnum >= 1))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero111(true);
+                        }
+                        else if ((AGVModel.TaskInfo.leftnum >= 1 && !(AGVModel.TaskInfo.rightnum >= 1)))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero110(true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.Right_122://读取agv辊道单卷进料完成1
+                        bool r122 = false; bool l121 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            if (AGVModel.TaskInfo.rightnum >= 1 && AGVModel.TaskInfo.leftnum >= 1)
+                            {
+                                r122 = AGVModel.agvsuperclass.R_zero122() == true;
+                                l121 = AGVModel.agvsuperclass.R_zero121() == true;
+                                if (r122 && r122)
+                                {
+                                    b = true;
+                                    break;
+                                }
+                            }
+                            else if (AGVModel.TaskInfo.rightnum >= 1 && !(AGVModel.TaskInfo.leftnum >= 1))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero122() == true;
+                                if (b) break;
+                            }
+                            else if ((AGVModel.TaskInfo.leftnum >= 1 && !(AGVModel.TaskInfo.rightnum >= 1)))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero121() == true;
+                                if (b) break;
+                            }
+                            else
+                            {
+                                b = true; break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.Right_111_reset1://【复位】对接设备可以出料1
+                        if (AGVModel.agvsuperclass.W_zero111(false) && AGVModel.agvsuperclass.W_zero110(false))
+                        {
+                            b = true;
+                        }
+                        break;
+
+                    case AGVActionEnum.Right_111_2://写入agv辊道对接设备可以出料2
+                        bool r111_2 = false; bool l110_2 = false;
+                        if (AGVModel.TaskInfo.rightnum >= 2 && AGVModel.TaskInfo.leftnum >= 2)
+                        {
+                            r111_2 = AGVModel.agvsuperclass.W_zero111(true);
+                            l110_2 = AGVModel.agvsuperclass.W_zero110(true);
+                            if (r111_2 && l110_2)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.rightnum >= 2 && !(AGVModel.TaskInfo.leftnum >= 2))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero111(true);
+                        }
+                        else if ((AGVModel.TaskInfo.leftnum >= 2 && !(AGVModel.TaskInfo.rightnum >= 2)))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero110(true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.Right_120_2://读取agv辊道可以进料2
+                        bool r120_2 = false; bool l119_2 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            if (AGVModel.TaskInfo.rightnum >= 2 && AGVModel.TaskInfo.leftnum >= 2)
+                            {
+                                r120_2 = AGVModel.agvsuperclass.R_zero120() == true;
+                                l119_2 = AGVModel.agvsuperclass.R_zero119() == true;
+                                if (r120_2 && l119_2)
+                                {
+                                    b = true;
+                                    break;
+                                }
+                            }
+                            else if (AGVModel.TaskInfo.rightnum >= 2 && !(AGVModel.TaskInfo.leftnum >= 2))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero120() == true;
+                                if (b) break;
+                            }
+                            else if ((AGVModel.TaskInfo.leftnum >= 2 && !(AGVModel.TaskInfo.rightnum >= 2)))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero119() == true;
+                                if (b) break;
+                            }
+                            else
+                            {
+                                b = true; break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.Right_122_2://读取agv辊道单卷进料完成2 _2
+                        bool r122_2 = false; bool l121_2 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            if (AGVModel.TaskInfo.rightnum >= 2 && AGVModel.TaskInfo.leftnum >= 2)
+                            {
+                                r122_2 = AGVModel.agvsuperclass.R_zero122() == true;
+                                l121_2 = AGVModel.agvsuperclass.R_zero121() == true;
+                                if (r122_2 && l121_2)
+                                {
+                                    b = true;
+                                    break;
+                                }
+                            }
+                            else if (AGVModel.TaskInfo.rightnum >= 2 && !(AGVModel.TaskInfo.leftnum >= 2))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero122() == true;
+                                if (b) break;
+                            }
+                            else if ((AGVModel.TaskInfo.leftnum >= 2 && !(AGVModel.TaskInfo.rightnum >= 2)))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero121() == true;
+                                if (b) break;
+                            }
+                            else
+                            {
+                                b = true; break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.Right_111_reset2://【复位】对接设备可以出料2
+                        if (AGVModel.agvsuperclass.W_zero111(false) && AGVModel.agvsuperclass.W_zero110(false))
+                        {
+                            b = true;
+                        }
+                        break;
+
+                    case AGVActionEnum.Right_111_3://写入agv辊道对接设备可以出料3
+                        bool r111_3 = false; bool l110_3 = false;
+                        if (AGVModel.TaskInfo.rightnum >= 3 && AGVModel.TaskInfo.leftnum >= 3)
+                        {
+                            r111_3 = AGVModel.agvsuperclass.W_zero111(true);
+                            l110_3 = AGVModel.agvsuperclass.W_zero110(true);
+                            if (r111_3 && l110_3)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.rightnum >= 3 && !(AGVModel.TaskInfo.leftnum >= 3))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero111(true);
+                        }
+                        else if ((AGVModel.TaskInfo.leftnum >= 3 && !(AGVModel.TaskInfo.rightnum >= 3)))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero110(true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.Right_120_3://读取agv辊道可以进料3
+                        bool r120_3 = false; bool l119_3 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            if (AGVModel.TaskInfo.rightnum >= 3 && AGVModel.TaskInfo.leftnum >= 3)
+                            {
+                                r120_3 = AGVModel.agvsuperclass.R_zero120() == true;
+                                l119_3 = AGVModel.agvsuperclass.R_zero119() == true;
+                                if (r120_3 && l119_3)
+                                {
+                                    b = true;
+                                    break;
+                                }
+                            }
+                            else if (AGVModel.TaskInfo.rightnum >= 3 && !(AGVModel.TaskInfo.leftnum >= 3))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero120() == true;
+                                if (b) break;
+                            }
+                            else if ((AGVModel.TaskInfo.leftnum >= 3 && !(AGVModel.TaskInfo.rightnum >= 3)))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero119() == true;
+                                if (b) break;
+                            }
+                            else
+                            {
+                                b = true; break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.Right_122_3://读取agv辊道单卷进料完成3
+                        bool r122_3 = false; bool l121_3 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            if (AGVModel.TaskInfo.rightnum >= 3 && AGVModel.TaskInfo.leftnum >= 3)
+                            {
+                                r122_3 = AGVModel.agvsuperclass.R_zero122() == true;
+                                l121_3 = AGVModel.agvsuperclass.R_zero121() == true;
+                                if (r122_3 && l121_3)
+                                {
+                                    b = true;
+                                    break;
+                                }
+                            }
+                            else if (AGVModel.TaskInfo.rightnum >= 3 && !(AGVModel.TaskInfo.leftnum >= 3))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero122() == true;
+                                if (b) break;
+                            }
+                            else if ((AGVModel.TaskInfo.leftnum >= 3 && !(AGVModel.TaskInfo.rightnum >= 3)))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero121() == true;
+                                if (b) break;
+                            }
+                            else
+                            {
+                                b = true; break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.Right_111_reset3://【复位】对接设备可以出料3
+                        bool res111 = AGVModel.agvsuperclass.W_zero111(false);
+                        bool res110 = AGVModel.agvsuperclass.W_zero110(false);
+                        if (res111 && res110)
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.Right_113://写入agv，对接设备【所有】出料完成   
+                        if (AGVModel.TaskInfo.rightnum > 0 && AGVModel.TaskInfo.leftnum > 0)
+                        {
+                            bool r113 = AGVModel.agvsuperclass.W_zero113(true);
+                            bool l113 = AGVModel.agvsuperclass.W_zero112(true);
+                            if (r113 && l113)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.rightnum > 0 && !(AGVModel.TaskInfo.leftnum > 0))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero113(true) == true;
+                        }
+                        else if ((AGVModel.TaskInfo.leftnum > 0 && !(AGVModel.TaskInfo.rightnum > 0)))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero112(true) == true;
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.Right_113Zero://【复位】写入agv，对接设备所有出料完成
+                        if (AGVModel.TaskInfo.rightnum >= 0 && AGVModel.TaskInfo.leftnum > 0)
+                        {
+                            bool r113Re = AGVModel.agvsuperclass.W_zero113(false);
+                            bool l113Re = AGVModel.agvsuperclass.W_zero112(false);
+                            if (r113Re && l113Re)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.rightnum > 0 && !(AGVModel.TaskInfo.leftnum > 0))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero113(false);
+                        }
+                        else if ((AGVModel.TaskInfo.leftnum > 0 && !(AGVModel.TaskInfo.rightnum > 0)))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero112(false);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.all_109_false://【复位】写入agv准备进料/出料
+                        b = AGVModel.agvsuperclass.W_zero109(false);
+                        break;
+                    case AGVActionEnum.W_four120Zero://【【复位】辊道要进数量写0
+                        bool r0 = AGVModel.agvsuperclass.W_four120(0);
+                        bool l0 = AGVModel.agvsuperclass.W_four119(0);
+                        if (l0 && r0)
+                        {
+                            b = true;
+                        }
+                        break;
+
+                    #endregion
+
+                    #region 左右一起放
+                    case AGVActionEnum.Read_123124_1://读取agv可以出料1
+                        bool r124_1 = false; bool l123_1 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            if (AGVModel.TaskInfo.rightnum >= 1 && AGVModel.TaskInfo.leftnum >= 1)
+                            {
+                                r124_1 = AGVModel.agvsuperclass.R_zero124() == true;
+                                l123_1 = AGVModel.agvsuperclass.R_zero123() == true;
+                                if (r124_1 && l123_1)
+                                {
+                                    b = true;
+                                    break;
+                                }
+                            }
+                            else if (AGVModel.TaskInfo.rightnum >= 1 && !(AGVModel.TaskInfo.leftnum >= 1))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero124() == true;
+                                if (b) break;
+                            }
+                            else if ((AGVModel.TaskInfo.leftnum >= 1 && !(AGVModel.TaskInfo.rightnum >= 1)))
+                            {
+                                b = AGVModel.agvsuperclass.R_zero123() == true;
+                                if (b) break;
+                            }
+                            else
+                            {
+                                b = true; break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+
+                    case AGVActionEnum.Write_114115_1://写入对接设备可以进料
+                        bool r115_1 = false; bool l114_1 = false;
+                        if (AGVModel.TaskInfo.rightnum >= 1 && AGVModel.TaskInfo.leftnum >= 1)
+                        {
+                            r115_1 = AGVModel.agvsuperclass.W_zero115(true);
+                            l114_1 = AGVModel.agvsuperclass.W_zero114(true);
+                            if (r115_1 && l114_1)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.rightnum >= 1 && !(AGVModel.TaskInfo.leftnum >= 1))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero115(true);
+                        }
+                        else if ((AGVModel.TaskInfo.leftnum >= 1 && !(AGVModel.TaskInfo.rightnum >= 1)))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero114(true);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
+                        break;
+
+                    case AGVActionEnum.Right_Write_114115_1://【复位】写入对接设备可以进料1
+                        bool resr115_1 = false; bool resl114_1 = false;
+                        if (AGVModel.TaskInfo.rightnum >= 1 && AGVModel.TaskInfo.leftnum >= 1)
+                        {
+                            resr115_1 = AGVModel.agvsuperclass.W_zero115(false);
+                            resl114_1 = AGVModel.agvsuperclass.W_zero114(false);
+                            if (resr115_1 && resl114_1)
+                            {
+                                b = true;
+                            }
+                        }
+                        else if (AGVModel.TaskInfo.rightnum >= 1 && !(AGVModel.TaskInfo.leftnum >= 1))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero115(false);
+                        }
+                        else if ((AGVModel.TaskInfo.leftnum >= 1 && !(AGVModel.TaskInfo.rightnum >= 1)))
+                        {
+                            b = AGVModel.agvsuperclass.W_zero114(false);
+                        }
+                        else
+                        {
+                            b = true;
+                        }
+                        Task.Delay(PineMath.MaxTime).Wait();
+                        break;
+
+
+                    case AGVActionEnum.Read_125126_all://读取agv，所有左右料卷出料完毕
+                        bool r126 = false; bool l125 = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            r126 = AGVModel.agvsuperclass.R_zero126() == true;
+                            l125 = AGVModel.agvsuperclass.R_zero125() == true;
+                            if (r126 && l125)
+                            {
+                                b = true;
+                                break;
+                            }
+                            Task.Delay(PineMath.MaxTime).Wait();
+                        }
+                        break;
+                    case AGVActionEnum.Write_116117_all://写入 对接设备,左右进料完成
+                        bool r117 = AGVModel.agvsuperclass.W_zero117(true);
+                        bool l116 = AGVModel.agvsuperclass.W_zero116(true);
+                        if (r117 && l116)
+                        {
+                            b = true;
+                        }
+                        break;
+                    case AGVActionEnum.Reset_Write_116117_all://【复位】写入 对接设备,左右进料完成
+                        bool r117z = AGVModel.agvsuperclass.W_zero117(false);
+                        bool l116z = AGVModel.agvsuperclass.W_zero116(false);
+                        if (r117z && l116z)
+                        {
+                            b = true;
+                        }
+                        break;
+                    #endregion
+
+                    case AGVActionEnum.Read_MTSSX_gd://166-室外AGV取货，读取输送线出口光电为0，agv入口光电为0
+                        bool ssxgd1035 = false; bool ssxgd1034 = false;
+                        bool agvGDLeft = false; bool agvGDRight = false;
+                        while (GlobalValues.isClosing && AGVModel.IsWalking)
+                        {
+                            ssxgd1035 = DevidStatus01(taskActionDetailInfo, 8, ReadOrWriteType.Read, 0);
+                            ssxgd1034 = DevidStatus01(taskActionDetailInfo, 9, ReadOrWriteType.Read, 0);
+                            agvGDLeft = AGVModel.AGVStateServer.ReadWrite115_bit13 == 0;
+                            agvGDRight = AGVModel.AGVStateServer.ReadWrite115_bit9 == 0;
+                            if (ssxgd1035 && ssxgd1034 && agvGDLeft && agvGDRight)
+                            {
+                                b = true;
+                                break;
+                            }
+                            Task.Delay(PineMath.TwoTime).Wait();
+                        }
+                        break;
                     default:
                         break;
                 }
@@ -632,21 +1450,22 @@ namespace AGVDispatchingSystemPrism.Models
             }
             return b;
         }
+        #endregion 动作执行总入口（LoadAction）
+
+
+
+        #region 站点动作
+
+
         /// <summary>
-        /// AGV开始执行实时动作
+        /// 单个读写
         /// </summary>
-        private void AGVDetection09()
-        {
-            while (GlobalValues.isClosing && AGVModel.IsWalking&&AGVModel.IsAGVAction)
-            {
-            }
-        }
-        /// <summary>
-        /// 双举升AGV根据主机左右同向纠偏
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
+        /// <param name="taskActionDetailInfo">库位编号</param>
+        /// <param name="index">读写索引</param>
+        /// <param name="readorwritetype">读or写</param>
+        /// <param name="value">读的值/写的值</param>
         /// <returns></returns>
-        private bool AGVRadar15(TaskActionDetailInfo taskActionDetailInfo,int index,double mul)
+        private bool DevidStatus01(TaskActionDetailInfo taskActionDetailInfo, int index, ReadOrWriteType readorwritetype, object value)
         {
             bool b = false;
             var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
@@ -655,41 +1474,31 @@ namespace AGVDispatchingSystemPrism.Models
                 AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
                 return b;
             }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);
-            if (ps == null)
+            if (string.IsNullOrEmpty(agvLocationInfo.points))
             {
-                AGVModel.logclass.Push($"设备编号为：{taskActionDetailInfo.devid} 点位数据异常!");
+                AGVModel.logclass.Push($"点位汇总没有配置");
                 return b;
             }
-            GlobalValues.ProcessPoint(ps[index], ReadOrWriteType.Read, 0, out object result);
-            //读取主机纠偏值
-            if (!int.TryParse($"{result}", out int iresult))
+            var ps = StringProcess.SplitInt(agvLocationInfo.points);
+            if (ps.Count < agvLocationInfo.pointscount)
             {
-                AGVModel.logclass.Push($"读取点位信息失败！");
+                AGVModel.logclass.Push($"点位数量异常");
                 return b;
             }
-            AGVModel.logclass.Push($"读取纠偏值为：{iresult}");
-            //减去主机中心值，获取主机真实纠偏值
-            iresult = (int)((iresult - agvLocationInfo.deviation)* mul); 
-            int matha = Math.Abs(iresult);
-            //判断是否大于AGV最大纠偏值
-            if (matha > AGVModel.agvinfo.maxdeviation)
-            {
-                AGVModel.logclass.Push($"读取纠偏值为：{iresult},主机中心纠偏值：{agvLocationInfo.deviation},超过AGV设定最大纠偏值：{AGVModel.agvinfo.maxdeviation}！");
-                return b;
-            }
-            //根据主机真实纠偏值+AGV中心值得出真实纠偏值
-            iresult = iresult + AGVModel.agvinfo.middeviation;
-            AGVModel.logclass.Push($"AGV纠偏：{iresult}");
-            b = AGVModel.agvsuperclass.Deviation(iresult);
+            bool? b1 = GlobalValues.ProcessPoint(ps[index], readorwritetype, value, out object result);
+            b = b1 == true;
             return b;
         }
+
         /// <summary>
-        ///  双举升AGV根据数据宽度进行调整
+        /// while，一读写，二读，
         /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
+        /// <param name="taskActionDetailInfo">库位编号</param>
+        /// <param name="index1">读写-索引</param>
+        /// <param name="index2">读-索引</param>
+        /// <param name="value">读的值</param>
         /// <returns></returns>
-        private bool AGVRadar22(TaskActionDetailInfo taskActionDetailInfo)
+        private bool DevidStatus02(TaskActionDetailInfo taskActionDetailInfo, int index1, int index2, object value)
         {
             bool b = false;
             var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
@@ -698,131 +1507,185 @@ namespace AGVDispatchingSystemPrism.Models
                 AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
                 return b;
             }
-            b = AGVModel.agvsuperclass.AdjustWidth(agvLocationInfo.width);
-            return b;
-        }
-        /// <summary>
-        /// 双举升AGV根据主机左右异向纠偏
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <returns></returns>
-        private bool AGVRadar31(TaskActionDetailInfo taskActionDetailInfo,int index,double mul)
-        {
-            bool b = false;
-            var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-            if (agvLocationInfo == null)
+            if (string.IsNullOrEmpty(agvLocationInfo.points)) return b;
+            var ps = StringProcess.SplitInt(agvLocationInfo.points);
+            if (ps.Count < agvLocationInfo.pointscount) return b;
+            while (GlobalValues.isClosing && AGVModel.IsWalking)
             {
-                AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                return b;
-            }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);
-            if (ps == null)
-            {
-                AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid} 未配置相关信息！");
-                return b;
-            }
-            GlobalValues.ProcessPoint(ps[index], ReadOrWriteType.Read, 0, out object result);
-            //读取主机纠偏值
-            if (!int.TryParse($"{result}", out int iresult))
-            {
-                AGVModel.logclass.Push($"读取点位信息失败！");
-                return b;
-            }
-            AGVModel.logclass.Push($"读取纠偏值为：{iresult}");
-            //减去主机中心值，获取主机真实纠偏值  纠偏值减去中心值获取相反纠偏数据+AGV中心值得出相反真实纠偏值
-            iresult = (int)((agvLocationInfo.deviation - iresult)*mul);
-            int matha = Math.Abs(iresult);
-            //判断是否大于AGV最大纠偏值
-            if (matha > AGVModel.agvinfo.maxdeviation)
-            {
-                AGVModel.logclass.Push($"读取纠偏值为：{iresult},主机中心纠偏值：{agvLocationInfo.deviation},超过AGV设定最大纠偏值：{AGVModel.agvinfo.maxdeviation}！");
-                return b;
-            }
-            //根据主机真实纠偏值+AGV中心值得出真实纠偏值
-            iresult = iresult + AGVModel.agvinfo.middeviation;
-            AGVModel.logclass.Push($"AGV纠偏：{iresult}");
-            b = AGVModel.agvsuperclass.Deviation(iresult);
-            return b;
-        }
-        /// <summary>
-        /// 双举升AGV根据主机AB轴写入数据类型
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <returns></returns>
-        private bool AGVRadar32(TaskActionDetailInfo taskActionDetailInfo)
-        {
-            bool b = false;
-            try
-            {
-                var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-                if (agvLocationInfo == null)
-                {
-                    AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                    return b;
-                }
-                var ps = GlobalValues.GetPoints(agvLocationInfo);
-                if (ps == null)
-                {
-                    AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid} 未配置相关信息！");
-                    return b;
-                }
-                var b1 = GlobalValues.ProcessPoint(ps[9], ReadOrWriteType.Read, 0, out object result);
+                bool? b1 = GlobalValues.ProcessPoint(ps[index1], ReadOrWriteType.WriteOrRead, value, out object result);
                 if (b1 == true)
                 {
-                    AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}给出AB轴信息为0！");
-                    b = false;
-                    return b;
+                    b1 = GlobalValues.ProcessPoint(ps[index2], ReadOrWriteType.Read, value, out result);
+                    b = b1 == true;
+                    //if (!b)
+                    //{
+                    //    AGVModel.logclass.Push($"当前点位结果【{result}】，想要结果【{value}】");
+                    //}
                 }
-                if (!int.TryParse($"{result}", out int iresult))
-                {
-                    AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}给出AB轴信息-{iresult} 无法转换数字！");
-                    b = false;
-                    return b;
-                }
-                //iresult = iresult == 1 ? 2 : 1;
-                iresult = agvLocationInfo.sort * 10 + iresult;
-                b = AGVModel.agvsuperclass.WriteDeviceType(iresult);
-               
-            }
-            catch(Exception ex)
-            {
-                AGVModel.logclass.Push($"方法：AGVRadar32 出现错误：{ex.Message}！");
+                //else
+                //{
+                //    AGVModel.open_Audio("sq");//20251010
+                //    AGVModel.logclass.Push($"写入点位id：{index1},读取点位id:{index2},想要结果：{value}！");
+                //}
+                if (b) break;
+                Task.Delay(PineMath.MidTime).Wait();
             }
             return b;
         }
 
 
+
         /// <summary>
-        /// 缓存架状态处理
+        /// WMS接口
         /// </summary>
         /// <param name="taskActionDetailInfo"></param>
+        /// <param name="interfaceEnum"></param>
+        /// <param name="taskCompleteEnum"></param>
         /// <returns></returns>
-        private bool CacheDevidStatus(TaskActionDetailInfo taskActionDetailInfo, bool value)
+        private bool WMSInterface(TaskActionDetailInfo taskActionDetailInfo, InterfaceEnum interfaceEnum, object EnumObj)
         {
             bool b = false;
             try
             {
-                var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-                if (agvLocationInfo == null)
+                // 1.获取对应接口地址
+                var address = GlobalValues.GetData().FirstOrDefault<SysAddressInfo>(x => x.addresstype == (int)interfaceEnum && x.isenable);
+
+                // 2.地址判断
+                if (address == null || string.IsNullOrEmpty(address.address))
                 {
-                    AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
+                    AGVModel.logclass.Push($"接口地址不存在");
                     return b;
                 }
-                if (GlobalValues.GetSetting().IsHardWare)
+                // 3.构建任务日志
+                var taskLog = new ApplyEnterClass
                 {
-                    b = GlobalValues.CacheStuts(agvLocationInfo, value);
+                    taskid = taskActionDetailInfo.taskid,
+                    taskstate = (int)EnumObj,
+                    reqtime = StringProcess.NowTime
+                };
+                // 4.上传任务日志
+                string msg = null;
+                string value = JsonConvert.SerializeObject(taskLog);
+                b = GlobalValues.GetInterfaceUseClass().WritePost(address.address, value, ref msg);
+                if (!b)
+                {
+                    AGVModel.logclass.Push($"接口报错：{msg}！");
+                    return b;
+                }
+                // 5.反序列化并判断结果
+                var resultclass = JsonConvert.DeserializeObject<ResultClass>(msg);
+                if (resultclass.code)
+                {
+                    b = resultclass.code;
                 }
                 else
                 {
-                    b = true;
+                    b = false;
+                    AGVModel.logclass.Push($"接口报错：{resultclass.msg}！");
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 AGVModel.logclass.Push($"报错：{ex.Message}！");
             }
             return b;
         }
+
+
+        /// <summary>
+        /// WMS接口室外空托
+        /// </summary>
+        /// <param name="taskActionDetailInfo"></param>
+        /// <param name="interfaceEnum"></param>
+        /// <param name="taskCompleteEnum"></param>
+        /// <returns></returns>
+        private bool WMSInterface_KTcall(TaskActionDetailInfo taskActionDetailInfo, InterfaceEnum interfaceEnum, TaskInfo taskinfo)
+        {
+            bool b = false;
+            try
+            {
+                // 1.获取对应接口地址
+                var address = GlobalValues.GetData().FirstOrDefault<SysAddressInfo>(x => x.addresstype == (int)interfaceEnum && x.isenable);
+
+                // 2.地址判断
+                if (address == null || string.IsNullOrEmpty(address.address))
+                {
+                    AGVModel.logclass.Push($"接口地址不存在");
+                    return b;
+                }
+                // 3.构建任务日志
+                var taskLog = new
+                {
+                    taskSource = "agv",
+                    startLocation = taskinfo.devidput,
+                };
+                // 4.上传任务日志
+                string msg = null;
+                string value = JsonConvert.SerializeObject(taskLog);
+                b = GlobalValues.GetInterfaceUseClass().WritePost(address.address, value, ref msg);
+                if (!b)
+                {
+                    AGVModel.logclass.Push($"接口报错：{msg}！");
+                    return b;
+                }
+                // 5.反序列化并判断结果
+                var resultclass = JsonConvert.DeserializeObject<Result_kt_Class>(msg);
+                if (resultclass.msg == "success")
+                {
+                    TaskInfo taskInfoNew = new TaskInfo() { };
+                    taskInfoNew.agvdevid = taskinfo.agvdevid;
+                    taskInfoNew.leftnum = taskinfo.leftnum;
+                    taskInfoNew.rightnum = taskinfo.rightnum;
+                    taskInfoNew.tasktype = (int)TaskTypeEnum.out_kt;
+                    taskInfoNew.actiontype = (int)ActionTypeEnum.Action9;
+                    taskInfoNew.createtime = StringProcess.NowTime;
+                    b = GlobalValues.GetData().Insert(taskInfoNew);
+                }
+                else
+                {
+                    b = false;
+                    AGVModel.logclass.Push($"接口反馈：{resultclass.msg}！");
+                }
+            }
+            catch (Exception ex)
+            {
+                AGVModel.logclass.Push($"报错：{ex.Message}！");
+            }
+            return b;
+        }
+
+
+
+        private bool SysStatus07(TaskInfo agvTaskNow)
+        {
+            //bool b = false;
+            ////搜索后续任务
+            //var taskTwo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.devidget == agvTaskNow.devidput
+            //                    && x.taskstate == (int)TaskStatusEnum.Waiting && x.agvdevid == 0 && x.tasktype == (int)TaskTypeEnum.task101);
+            //if (taskTwo != null)
+            //{
+            //    taskTwo.agvdevid = AGVModel.TaskInfo.agvdevid;
+            //    //b = GlobalValues.GetData().UpdateEntityField(taskTwo, "agvdevid");
+            //    b = GlobalValues.GetData().Update<TaskInfo>(taskTwo);
+            //    AGVModel.logclass.Push($"更新结果[{b}], 执行后续任务的agv编号为[{taskTwo.agvdevid}]");
+            //}
+            //return b;
+
+            bool b = false;//搜索后续任务
+            var taskTwo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.devidget == agvTaskNow.devidput
+                                && x.taskstate == (int)TaskStatusEnum.Waiting && x.agvdevid == agvTaskNow.agvdevid
+                                && (x.tasktype == (int)TaskTypeEnum.task101 || x.tasktype == (int)TaskTypeEnum.out_kt
+                                || x.tasktype == (int)TaskTypeEnum.task301));
+            if (taskTwo != null)
+            {
+                AGVModel.logclass.Push($"已找到后续任务, 任务号为[{taskTwo.taskid}]");
+                b = true;
+                return b;
+            }
+            return b;
+        }
+
+
 
         /// <summary>
         /// 系统内缓存架解绑
@@ -853,8 +1716,13 @@ namespace AGVDispatchingSystemPrism.Models
             }
             return b;
         }
+
+
+
+
+
         /// <summary>
-        /// 系统内缓存架绑定
+        /// 101-系统内缓存架绑定
         /// </summary>
         /// <param name="taskActionDetailInfo"></param>
         /// <returns></returns>
@@ -869,8 +1737,10 @@ namespace AGVDispatchingSystemPrism.Models
                     AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
                     return b;
                 }
+
+
                 var tms = GlobalValues.GetData().Query<TaskMaterialInfo>(x => x.code == AGVModel.TaskInfo.code);
-                foreach (var item in tms)
+                foreach (var item in tms)   //只变库位
                 {
                     item.agvlocationinfoid = agvLocationInfo.id;
                 }
@@ -882,6 +1752,7 @@ namespace AGVDispatchingSystemPrism.Models
             }
             return b;
         }
+
         /// <summary>
         /// 系统内删除物料信息
         /// </summary>
@@ -908,54 +1779,12 @@ namespace AGVDispatchingSystemPrism.Models
             return b;
         }
 
-
         /// <summary>
-        /// 输送线申请进入
+        /// 系统内缓存架有物料信息
         /// </summary>
         /// <param name="taskActionDetailInfo"></param>
         /// <returns></returns>
-        private bool SysStatus07(TaskActionDetailInfo taskActionDetailInfo, WMSInOut wmsinout, InterfaceEnum interfaceEnum)
-        {
-            bool b = false;
-            try
-            {
-                ApplyEnter item = new ApplyEnter()
-                {
-                    devid = taskActionDetailInfo.devid,
-                    taskid = taskActionDetailInfo.taskid,
-                    inout = (int)wmsinout
-                };
-                string msg = null;
-                var isture = GlobalValues.GetInterfaceUseClass().WritePostOrGet(true, (int)interfaceEnum, item, ref msg);
-                if (isture)
-                {
-                    ResultClass resultClass = JsonConvert.DeserializeObject<ResultClass>(msg);
-                    if (resultClass.code)
-                    {
-                        b = true;
-                    }
-                    else
-                    {
-                        AGVModel.logclass.Push($"接口报错：{msg}！");
-                    }
-                }
-                else
-                {
-                    AGVModel.logclass.Push($"接口报错：{msg}！");
-                }
-            }
-            catch (Exception ex)
-            {
-                AGVModel.logclass.Push($"报错：{ex.Message}！");
-            }
-            return b;
-        }
-        /// <summary>
-        /// 系统内缓存架绑定空托
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <returns></returns>
-        private bool SysStatus11(TaskActionDetailInfo taskActionDetailInfo)
+        private bool SysStatus08(TaskActionDetailInfo taskActionDetailInfo)
         {
             bool b = false;
             try
@@ -966,21 +1795,8 @@ namespace AGVDispatchingSystemPrism.Models
                     AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
                     return b;
                 }
-                var sysm = GlobalValues.GetData().FirstOrDefault<SysMaterialInfo>(x => x.materialtype == (int)MaterialTypeEnum.One);
-                if (sysm == null)
-                {
-                    AGVModel.logclass.Push($"未找到空载具的物料类型！");
-                    return b;
-                }
-                string time = StringProcess.NowTime;
-                TaskMaterialInfo taskMaterialInfo = new TaskMaterialInfo()
-                {
-                    code = time,
-                    sysmaterialtype = sysm.sysmaterialtype,
-                    agvlocationinfoid = agvLocationInfo.id,
-                    createtime = time,
-                };
-                b = GlobalValues.GetData().Insert<TaskMaterialInfo>(taskMaterialInfo);
+                var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == agvLocationInfo.id);
+                b = tm != null;
             }
             catch (Exception ex)
             {
@@ -989,307 +1805,11 @@ namespace AGVDispatchingSystemPrism.Models
             return b;
         }
 
-        /// <summary>
-        /// 系统内缓存架任务释放
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <returns></returns>
-        private bool SysStatus12(TaskActionDetailInfo taskActionDetailInfo)
-        {
-            bool b = false;
-            try
-            {
-                var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-                if (agvLocationInfo == null)
-                {
-                    AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                    return b;
-                }
+   
 
-                agvLocationInfo.remark = string.Empty;
-                b = GlobalValues.GetData().Update<AgvLocationInfo>(agvLocationInfo);
-            }
-            catch (Exception ex)
-            {
-                AGVModel.logclass.Push($"报错：{ex.Message}！");
-            }
-            return b;
-        }
-        /// <summary>
-        /// 系统内缓存架禁用
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <returns></returns>
-        private bool SysStatus13(TaskActionDetailInfo taskActionDetailInfo)
-        {
-            bool b = false;
-            try
-            {
-                var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-                if (agvLocationInfo == null)
-                {
-                    AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                    return b;
-                }
+        #endregion 站点动作
 
-                agvLocationInfo.isenable = false;
-                b = GlobalValues.GetData().Update<AgvLocationInfo>(agvLocationInfo);
-            }
-            catch (Exception ex)
-            {
-                AGVModel.logclass.Push($"报错：{ex.Message}！");
-            }
-            return b;
-        }
-
-
-        /// <summary>
-        /// 1个点位用于读写确认
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="index"></param>
-        /// <param name="readorwritetype"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
-        private bool DevidStatus01(TaskActionDetailInfo taskActionDetailInfo, int index, ReadOrWriteType readorwritetype, object value)
-        {
-            bool b = false;
-            var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-            if (agvLocationInfo == null)
-            {
-                AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                return b;
-            }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);
-            if (ps == null)
-            {
-                AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}点位数据异常！");
-                return b;
-            }
-            while (GlobalValues.isClosing && AGVModel.IsWalking)
-            {
-                var b1 = GlobalValues.ProcessPoint(ps[index], readorwritetype, value, out object result);
-                b = b1 == true;
-                AGVModel.logclass.Push($"点位id：{index},写入数据：{value}！");
-                if (b) break;
-                Task.Delay(PineMath.MaxTime).Wait();
-            }
-            return b;
-        }
-        /// <summary>
-        /// 2个点位用于读写确认
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="index1"></param>
-        /// <param name="index2"></param>
-        /// <param name="readorwritetype"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
-        private bool DevidStatus01(TaskActionDetailInfo taskActionDetailInfo, int index1,int index2, ReadOrWriteType readorwritetype, object value)
-        {
-            bool b = false;
-            var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-            if (agvLocationInfo == null)
-            {
-                AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                return b;
-            }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);
-            if (ps == null)
-            {
-                AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}点位数据异常！");
-                return b;
-            }
-            while (GlobalValues.isClosing && AGVModel.IsWalking)
-            {
-                var b1 = GlobalValues.ProcessPoint(ps[index1], readorwritetype, value, out object result);
-                var b2 = GlobalValues.ProcessPoint(ps[index2], readorwritetype, value, out result);
-                if(b1==true&&b2==true)
-                {
-                    b = true;
-                }
-                AGVModel.logclass.Push($"点位id：{index1}-{index2},写入数据：{value}！");
-                if (b) break;
-                Task.Delay(PineMath.MaxTime).Wait();
-            }
-            return b;
-        }
-        /// <summary>
-        /// 用于写入值并确认返回值是否正确
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="index1"></param>
-        /// <param name="index2"></param>
-        /// <param name="value1"></param>
-        /// <param name="value2"></param>
-        /// <returns></returns>
-        private bool DevidStatus01(TaskActionDetailInfo taskActionDetailInfo, int index1, int index2, object value1,object value2)
-        {
-            bool b = false;
-            var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-            if (agvLocationInfo == null)
-            {
-                AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                return b;
-            }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);//5.3.1.1
-            if (ps == null)
-            {
-                AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}点位数据异常！");
-                return b;
-            }
-           
-            while (GlobalValues.isClosing && AGVModel.IsWalking)
-            {
-                var b1 = GlobalValues.ProcessPoint(ps[index1], ReadOrWriteType.WriteOrRead, value1, out object result);
-                if (b1 == true)
-                {
-                    b1 = GlobalValues.ProcessPoint(ps[index2], ReadOrWriteType.Read, value2, out result);
-                    b = b1 == true;
-                }
-                AGVModel.logclass.Push($"写入点位id：{index1},读取点位id:{index2},写入数据：{value1} 想要结果：{value2}！");
-                if (b) break;
-                Task.Delay(PineMath.MaxTime).Wait();
-            }
-            return b;
-        }
-
-
-        /// <summary>
-        /// 辊分
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="index"></param>
-        /// <returns></returns>
-        private bool OtherDevice02(TaskActionDetailInfo taskActionDetailInfo, int index)
-        {
-            bool b = false;
-            var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-            if (agvLocationInfo == null)
-            {
-                AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                return b;
-            }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);
-            if (ps == null)
-            {
-                AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}点位数据异常！");
-                return b;
-            }
-            int value = 0;
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action1)
-            {
-                value = (int)GYHostTaskTypeEnum.Three;
-            }
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action2)
-            {
-                value = (int)GYHostTaskTypeEnum.Two;
-            }
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action3)
-            {
-                value = (int)GYHostTaskTypeEnum.One;
-            }
-            if (value == 0)
-            {
-                AGVModel.logclass.Push($"当前执行任务动作属性异常：{AGVModel.TaskInfo.actiontype}！");
-                return b;
-            }
-            var b1 = GlobalValues.ProcessPoint(ps[index], ReadOrWriteType.Read, value, out object result);
-            b = b1 == true;
-            return b;
-        }
-        /// <summary>
-        /// 上料口复合叫料信号
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="index"></param>
-        /// <returns></returns>
-        private bool OtherDevice20(TaskActionDetailInfo taskActionDetailInfo, int index)
-        {
-            bool b = false;
-            var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-            if (agvLocationInfo == null)
-            {
-                AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                return b;
-            }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);
-            if (ps == null)
-            {
-                AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}点位数据异常！");
-                return b;
-            }
-            int value = 0;
-            if(AGVModel.TaskInfo.actiontype==(int)ActionTypeEnum.Action1)
-            {
-                value = (int)HostTaskTypeEnum.One;
-            }
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action2)
-            {
-                value = (int)HostTaskTypeEnum.Two;
-            }
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action3)
-            {
-                value = (int)HostTaskTypeEnum.Three;
-            }
-            if (value == 0)
-            {
-                AGVModel.logclass.Push($"当前执行任务动作属性异常：{AGVModel.TaskInfo.actiontype}！");
-                return b;
-            }
-            var b1 = GlobalValues.ProcessPoint(ps[index],ReadOrWriteType.Read, value, out object result);
-            b = b1 == true;
-            return b;
-        }
-        /// <summary>
-        /// 下料口复核叫料信号
-        /// </summary>
-        /// <param name="taskActionDetailInfo"></param>
-        /// <param name="index"></param>
-        /// <returns></returns>
-        private bool OtherDevice31(TaskActionDetailInfo taskActionDetailInfo, int index)
-        {
-            bool b = false;
-            var agvLocationInfo = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskActionDetailInfo.devid);
-            if (agvLocationInfo == null)
-            {
-                AGVModel.logclass.Push($"未找到设备编号：{taskActionDetailInfo.devid}相关信息！");
-                return b;
-            }
-            var ps = GlobalValues.GetPoints(agvLocationInfo);
-            if (ps == null)
-            {
-                AGVModel.logclass.Push($"设备编号：{taskActionDetailInfo.devid}点位数据异常！");
-                return b;
-            }
-            int value = 0;
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action2)
-            {
-                value = (int)HostTaskTypeEnum.One;
-            }
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action1)
-            {
-                value = (int)HostTaskTypeEnum.Two;
-            }
-            if (AGVModel.TaskInfo.actiontype == (int)ActionTypeEnum.Action4)
-            {
-                value = (int)HostTaskTypeEnum.Three;
-            }
-            if (value == 0)
-            {
-                AGVModel.logclass.Push($"当前执行任务动作属性异常：{AGVModel.TaskInfo.actiontype}！");
-                return b;
-            }
-            var b1 = GlobalValues.ProcessPoint(ps[index], ReadOrWriteType.Read, value, out object result);
-            b = b1 == true;
-            return b;
-        }
     }
-
-
-
-
-
 
     public class StationPackage
     {
@@ -1297,22 +1817,32 @@ namespace AGVDispatchingSystemPrism.Models
         /// 序号
         /// </summary>
         public int index { get; set; }
+
+        /// <summary>
+        /// 是否占有
+        /// </summary>
+        public bool isOccupy { get; set; }
+
         /// <summary>
         /// 是否已经下发
         /// </summary>
         public bool isIssue { get; set; }
+
         /// <summary>
         /// 是否释放
         /// </summary>
         public bool isRelease { get; set; }
+
         /// <summary>
         /// 是否完成
         /// </summary>
         public bool isComplete { get; set; }
+
         /// <summary>
         /// 站点号
         /// </summary>
         public int station { get; set; }
+
         /// <summary>
         /// 动作集合
         /// </summary>

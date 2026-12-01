@@ -64,19 +64,34 @@
                    HeadersVisibility="Column" RowHeaderWidth="80" AutoGenerateColumns="False" FontSize="{StaticResource sinZe1}" FontWeight="Black"
                    ItemsSource="{Binding Lists}" SelectedItem="{Binding List}" Background="Transparent" RowBackground="#294264">
             <DataGrid.Columns>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.devid,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="点位名称"/>
-                <!--<DataGridTextColumn Width="*" Binding="{Binding HardwarePointInfo.dborarea,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="S7-DB块"/>-->
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="100" Binding="{Binding HardwarePointInfo.id,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="ID"/>
+
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.devid,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="点位名称" IsReadOnly="True"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding result,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="【点位值】"  />
+
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.dborarea,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="S7-DB块" IsReadOnly="True"/>
+
+ 
                 <!--<DataGridComboBoxColumn Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
                                     Header="Modbus区" SelectedValueBinding="{Binding Path=HardwarePointInfo.modbusarea, UpdateSourceTrigger=PropertyChanged}" 
                                     SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.ModbusAreaTypes }"/>-->
+                
+                <DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
+                     Header="Modbus区" SelectedValueBinding="{Binding Path=HardwarePointInfo.modbusarea, UpdateSourceTrigger=PropertyChanged}" 
+                     SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.ModbusAreaTypes }"/>
+                
+                
                 <!--<DataGridComboBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" CanUserResize="True" EditingElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" ElementStyle="{StaticResource MaterialDesignOutlinedComboBox}" 
                                     Header="MC区域" SelectedValueBinding="{Binding Path=HardwarePointInfo.mcarea, UpdateSourceTrigger=PropertyChanged}" 
                                     SelectedValuePath="Val" DisplayMemberPath="Description"  ItemsSource="{x:Static common:GlobalValues.MCDeviceTypes }"/>-->
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.point,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="偏移量或点位"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.spoint,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="字符串点位"/>
-                <!--<DataGridTextColumn Width="*" Binding="{Binding HardwarePointInfo.bitpoint,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="S7-Bit点位"/>-->
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding result,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="点位值" />
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding updatetime,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="时间" />
+                
+                
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.point,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="偏移量或点位" IsReadOnly="True"/>
+                <!--<DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.spoint,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="字符串点位"/>-->
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding HardwarePointInfo.bitpoint,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="S7-Bit点位" IsReadOnly="True"/>
+
+           
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding updatetime,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="时间"  IsReadOnly="True"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

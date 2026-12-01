@@ -46,9 +46,9 @@ namespace AGVDispatchingSystemPrism.Models
             b = false;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (AGVModel.AGVStateServer.ReadWrite111 ==(int)PLCStateEnum.Three)
+                if (AGVModel.AGVStateServer.ReadWrite110 ==(int)PLCStateEnum.Three)
                 {
-                    if(AGVModel.AGVStateServer.ReadWrite124 == (int)PLCActionEnum.Zero)
+                    if(AGVModel.AGVStateServer.ReadWrite123 == (int)PLCActionEnum.Zero)
                     {
                         if(AGVModel.AGVStateServer.ReadWrite120 == height)
                         {
@@ -62,7 +62,7 @@ namespace AGVDispatchingSystemPrism.Models
                     }
                     else
                     {
-                        if(AGVModel.AGVStateServer.ReadWrite124 == (int)PLCActionEnum.One && AGVModel.AGVStateServer.ReadWrite114 == height&& AGVModel.AGVStateServer.ReadWrite110==1)
+                        if(AGVModel.AGVStateServer.ReadWrite123 == (int)PLCActionEnum.One && AGVModel.AGVStateServer.ReadWrite114 == height&& AGVModel.AGVStateServer.ReadWrite109==1)
                         {
                             b = true;
                             return b;
@@ -117,11 +117,11 @@ namespace AGVDispatchingSystemPrism.Models
             b = false;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (AGVModel.AGVStateServer.ReadWrite111 == (int)PLCStateEnum.Three)
+                if (AGVModel.AGVStateServer.ReadWrite110 == (int)PLCStateEnum.Three)
                 {
-                    if (AGVModel.AGVStateServer.ReadWrite124 == (int)PLCActionEnum.Zero)
+                    if (AGVModel.AGVStateServer.ReadWrite123 == (int)PLCActionEnum.Zero)
                     {
-                        if (AGVModel.AGVStateServer.ReadWrite122 == Offset && AGVModel.AGVStateServer.ReadWrite121 == 0)
+                        if (AGVModel.AGVStateServer.ReadWrite122 == Offset&& AGVModel.AGVStateServer.ReadWrite121==0)
                         {
                             AGVModel.AGVStateServer.ModbusPine.WriteUshort(123, new ushort[] { (int)PLCActionEnum.Two });
                             Task.Delay(PineMath.MaxMaxTime).Wait();
@@ -131,13 +131,12 @@ namespace AGVDispatchingSystemPrism.Models
                             //偏移值
                             AGVModel.AGVStateServer.ModbusPine.WriteUshort(121, new ushort[] { (ushort)Offset });
                             //宽度值
-                            AGVModel.AGVStateServer.ModbusPine.WriteUshort(120, new ushort[] { 0 });
+                            AGVModel.AGVStateServer.ModbusPine.WriteUshort(120, new ushort[] {0});
                         }
-
                     }
                     else
                     {
-                        if (AGVModel.AGVStateServer.ReadWrite124 == (int)PLCActionEnum.Two && AGVModel.AGVStateServer.ReadWrite116 == Offset && AGVModel.AGVStateServer.ReadWrite110 == 1)
+                        if (AGVModel.AGVStateServer.ReadWrite123 == (int)PLCActionEnum.Two && AGVModel.AGVStateServer.ReadWrite116 == Offset && AGVModel.AGVStateServer.ReadWrite109 == 1)
                         {
                             b = true;
                             return b;
@@ -205,9 +204,9 @@ namespace AGVDispatchingSystemPrism.Models
             b = false;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (AGVModel.AGVStateServer.ReadWrite111 == (int)PLCStateEnum.Three)
+                if (AGVModel.AGVStateServer.ReadWrite110 == (int)PLCStateEnum.Three)
                 {
-                    if (AGVModel.AGVStateServer.ReadWrite124 == (int)PLCActionEnum.Zero)
+                    if (AGVModel.AGVStateServer.ReadWrite123 == (int)PLCActionEnum.Zero)
                     {
                         if (AGVModel.AGVStateServer.ReadWrite121 == Offset)
                         {
@@ -221,7 +220,7 @@ namespace AGVDispatchingSystemPrism.Models
                     }
                     else
                     {
-                        if (AGVModel.AGVStateServer.ReadWrite124 == (int)PLCActionEnum.Two && AGVModel.AGVStateServer.ReadWrite115 == Offset && AGVModel.AGVStateServer.ReadWrite110 == 1)
+                        if (AGVModel.AGVStateServer.ReadWrite123 == (int)PLCActionEnum.Two && AGVModel.AGVStateServer.ReadWrite115 == Offset && AGVModel.AGVStateServer.ReadWrite109 == 1)
                         {
                             b = true;
                             return b;
@@ -235,7 +234,6 @@ namespace AGVDispatchingSystemPrism.Models
         }
         #endregion
 
-        #region 满料轴取放料写入
         public override bool IsTake(int Offset)
         {
             bool b = false;
@@ -256,8 +254,6 @@ namespace AGVDispatchingSystemPrism.Models
             AGVModel.logclass.Push($"告知是否取料-{Offset}！");
             return b;
         }
-        #endregion
-
         #region 打开相机自动定位
         public override bool OpenFrontCamera()
         {
@@ -273,18 +269,19 @@ namespace AGVDispatchingSystemPrism.Models
         {
             bool b = false;
             startime = DateTime.Now;
+    
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (AGVModel.AGVStateServer.ReadWrite111 == (int)PLCStateEnum.Three)
+                if (AGVModel.AGVStateServer.ReadWrite110 == (int)PLCStateEnum.Three)
                 {
-                    if (AGVModel.AGVStateServer.ReadWrite124 != (int)pLCActionEnum)
+                    if (AGVModel.AGVStateServer.ReadWrite123 != (int)pLCActionEnum)
                     {
                         AGVModel.AGVStateServer.ModbusPine.WriteUshort(123, new ushort[] { (ushort)pLCActionEnum });
                         Task.Delay(PineMath.MaxMaxTime).Wait();
                     }
                     else
                     {
-                        if (AGVModel.AGVStateServer.ReadWrite124 == (int)pLCActionEnum && AGVModel.AGVStateServer.ReadWrite110 == 1)
+                        if (AGVModel.AGVStateServer.ReadWrite123 == (int)pLCActionEnum && AGVModel.AGVStateServer.ReadWrite109 == 1)
                         {
                             b = true;
                             return b;
@@ -309,17 +306,14 @@ namespace AGVDispatchingSystemPrism.Models
             startime = DateTime.Now;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (value)
+                if( AGVModel.AGVStateServer.BReadOnly113 == value)
                 {
-                   b= AGVModel.AGVStateServer.OpenDo7();
+                    b = true;
+                    return b;
                 }
                 else
                 {
-                    b = AGVModel.AGVStateServer.CloseDo7();
-                }
-                if (b)
-                {
-                    return b;
+                    AGVModel.AGVStateServer.ModbusPine.WriteSingleCoil(112, value);
                 }
                 Task.Delay(PineMath.MaxTime).Wait();
             }
@@ -338,17 +332,14 @@ namespace AGVDispatchingSystemPrism.Models
             startime = DateTime.Now;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (value)
+                if (AGVModel.AGVStateServer.BReadOnly114 == value)
                 {
-                    b = AGVModel.AGVStateServer.OpenDo8();
+                    b = true;
+                    return b;
                 }
                 else
                 {
-                    b = AGVModel.AGVStateServer.CloseDo8();
-                }
-                if (b)
-                {
-                    return b;
+                    AGVModel.AGVStateServer.ModbusPine.WriteSingleCoil(113, value);
                 }
                 Task.Delay(PineMath.MaxTime).Wait();
             }
@@ -366,14 +357,14 @@ namespace AGVDispatchingSystemPrism.Models
             startime = DateTime.Now;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (AGVModel.AGVStateServer.BReadOnly113 == value)
+                if (AGVModel.AGVStateServer.BReadOnly115 == value)
                 {
                     b = true;
                     return b;
                 }
                 else
                 {
-                    AGVModel.AGVStateServer.ModbusPine.WriteSingleCoil(112, value);
+                    AGVModel.AGVStateServer.ModbusPine.WriteSingleCoil(114, value);
                 }
                 Task.Delay(PineMath.MaxTime).Wait();
             }
@@ -391,14 +382,14 @@ namespace AGVDispatchingSystemPrism.Models
             startime = DateTime.Now;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if (AGVModel.AGVStateServer.BReadOnly114 == value)
+                if (AGVModel.AGVStateServer.BReadOnly116 == value)
                 {
                     b = true;
                     return b;
                 }
                 else
                 {
-                    AGVModel.AGVStateServer.ModbusPine.WriteSingleCoil(113, value);
+                    AGVModel.AGVStateServer.ModbusPine.WriteSingleCoil(115, value);
                 }
                 Task.Delay(PineMath.MaxTime).Wait();
             }
@@ -440,16 +431,17 @@ namespace AGVDispatchingSystemPrism.Models
         /// </summary>
         /// <param name="isExist"></param>
         /// <returns></returns>
-        public override bool PutAway(int isExist)
-        {
-            bool b = false;
-            if (AGVModel.AGVStateServer.ReadWrite112 == isExist)
-            {
-                b = true;
-            }
-            AGVModel.logclass.Push($"双举升AGV放好-【{AGVModel.AGVStateServer.ReadWrite112}】-【{b}】");
-            return b;
-        }
+        //public override bool PutAway(int isExist)
+        //{
+        //    bool b = false;
+        //    if (AGVModel.AGVStateServer.ReadWrite112 == isExist)
+        //    {
+        //        b = true;
+        //    }
+        //    AGVModel.logclass.Push($"双举升AGV放好-【{AGVModel.AGVStateServer.ReadWrite112}】-【{b}】");
+        //    return b;
+        //}  
+
         /// <summary>
         /// 写入设备类型
         /// </summary>
@@ -486,7 +478,7 @@ namespace AGVDispatchingSystemPrism.Models
             ushort value = (int)PLCActionEnum.Zero;
             while (GlobalValues.isClosing && AGVActionTimeOut)
             {
-                if(AGVModel.AGVStateServer.ReadWrite124 != value)
+                if(AGVModel.AGVStateServer.ReadWrite123 != value)
                 {
                     AGVModel.AGVStateServer.ModbusPine.WriteUshort(123, new ushort[] { value });
                 }
@@ -509,9 +501,9 @@ namespace AGVDispatchingSystemPrism.Models
         {
             bool b = false;
             ushort value = (ushort)pLCActionEnum;
-            if (AGVModel.AGVStateServer.ReadWrite111 == (int)PLCStateEnum.Three)
+            if (AGVModel.AGVStateServer.ReadWrite110 == (int)PLCStateEnum.Three)
             {
-                if (AGVModel.AGVStateServer.ReadWrite124 != value)
+                if (AGVModel.AGVStateServer.ReadWrite123 != value)
                 {
                     AGVModel.AGVStateServer.ModbusPine.WriteUshort(123, new ushort[] { value });
                 }

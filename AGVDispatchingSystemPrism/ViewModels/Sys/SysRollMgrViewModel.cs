@@ -15,7 +15,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public SysRollMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
 
         /// <summary>

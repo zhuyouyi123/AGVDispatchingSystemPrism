@@ -39,14 +39,14 @@
                         Content="{materialDesign:PackIcon Kind=ArchivePlusOutline,Size=24}"
                         Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type FrameworkElement}}, Path=(TextElement.Foreground)}"
                         Style="{StaticResource MaterialDesignToolButton}"
-                        ToolTip="添加" Visibility="Collapsed"/>
+                        ToolTip="添加" Visibility="Visible"/>
                 <Button Margin="16,0,0,0"
                         materialDesign:RippleAssist.Feedback="{Binding RelativeSource={RelativeSource Self}, Path=Foreground, Converter={StaticResource BrushRoundConverter}}"
                         Command="{Binding BtnFourCommand}"
                         Content="{materialDesign:PackIcon Kind=ArchiveRemoveOutline,Size=24}"
                         Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type FrameworkElement}}, Path=(TextElement.Foreground)}"
                         Style="{StaticResource MaterialDesignToolButton}"
-                        ToolTip="删除" Visibility="Collapsed"/>
+                        ToolTip="删除" Visibility="Visible"/>
                 <hc:SearchBar Margin="16,0,0,0" Width="300" hc:InfoElement.Placeholder="请输入要搜索的起点" Command="{Binding BtnElevenCommand}" 
                               CommandParameter="{Binding Text, RelativeSource={RelativeSource Self}}" 
                               FontSize="20" FontWeight="Bold" Style="{StaticResource SearchBarExtend}" Background="Transparent" Foreground="White"/>

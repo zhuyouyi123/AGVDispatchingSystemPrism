@@ -63,9 +63,10 @@
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding devid,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="设备编号"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isconnect,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="是否连接"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding ismaterial,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="是否有料"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isgreen,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="绿灯信号"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isyellow,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="黄灯信号"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isred,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="红灯信号"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isrelease,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="是否松开信号"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isreleaseplace,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="是否松开到位"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isclamp,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="是否夹紧"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isclampplace,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="是否夹紧到位"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isfull,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="数据信息"/>
             </DataGrid.Columns>
         </DataGrid>

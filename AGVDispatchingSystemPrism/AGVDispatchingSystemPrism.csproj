@@ -174,11 +174,7 @@
     <Compile Include="Models\AGVModel\QueueModel.cs" />
     <Compile Include="Models\AGVModel\QueueModelOne.cs" />
     <Compile Include="Models\AGVModel\StationNetwork.cs" />
-    <Compile Include="Models\AGVModel\Edge.cs" />
-    <Compile Include="Models\AGVModel\RoutePlanner.cs" />
     <Compile Include="Models\AGVModel\TaskProcessModelOne.cs" />
-    <Compile Include="Models\AGVModel\TaskProcessModelTwo.cs" />
-    <Compile Include="Models\AGVModel\TaskProcessModelThree.cs" />
     <Compile Include="Models\AGVServer\AGVStateServer.cs" />
     <Compile Include="Models\AGVServer\AGVStateServer_Prop.cs" />
     <Compile Include="Models\AGVServer\AGVStateServer_Prop_AI_Read.cs" />
@@ -200,7 +196,6 @@
     <Compile Include="Models\AGVModel\TaskProcessModel.cs" />
     <Compile Include="Models\AGVModel\WalkingModel.cs" />
     <Compile Include="Models\MainModel.cs" />
-    <Compile Include="Models\AGVStationNetwork.cs" />
     <Compile Include="Models\PLCServerManagement\PLCJMCServer.cs" />
     <Compile Include="Models\PLCServerManagement\PLCFINSServer.cs" />
     <Compile Include="Models\PLCServerManagement\PLCModbusServer.cs" />
@@ -210,7 +205,7 @@
     <Compile Include="Models\PLCServerModel.cs" />
     <Compile Include="Models\WebApi\ResultClass.cs" />
     <Compile Include="Models\WebApi\TaskLogClass.cs" />
-    <Compile Include="Models\WebApi\WmsController.cs" />
+    <Compile Include="Models\WebApi\WmsApiServer.cs" />
     <Compile Include="ViewModels\AGV\AgvAlarmMgrViewModel.cs" />
     <Compile Include="ViewModels\AGV\AgvAlarmRecordMgrViewModel.cs" />
     <Compile Include="ViewModels\AGV\AGVAreaTypeMgrViewModel.cs" />
@@ -225,10 +220,6 @@
     <Compile Include="Models\AGVModel\AGVModel.cs" />
     <Compile Include="ViewModels\Dialog\HardwarePointDialogViewModel.cs" />
     <Compile Include="ViewModels\Dialog\PopUpDialogViewModel.cs" />
-    <Compile Include="ViewModels\Dialog\EncryptionDialogViewModel.cs" />
-    <Compile Include="ViewModels\Dialog\TaskDialogViewModel.cs" />
-    <Compile Include="ViewModels\Dialog\TaskTypeDialogViewModel.cs" />
-    <Compile Include="ViewModels\Dialog\AGVLocationDialogViewModel.cs" />
     <Compile Include="ViewModels\Hardware\HardwarePLCInfoViewModel.cs" />
     <Compile Include="ViewModels\Hardware\HardwarePointInfoViewModel.cs" />
     <Compile Include="ViewModels\Hardware\HardwarePointStatusViewModel.cs" />
@@ -279,18 +270,6 @@
     </Compile>
     <Compile Include="Views\Dialog\PopUpDialog.xaml.cs">
       <DependentUpon>PopUpDialog.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Dialog\EncryptionDialog.xaml.cs">
-      <DependentUpon>EncryptionDialog.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Dialog\TaskDialog.xaml.cs">
-      <DependentUpon>TaskDialog.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Dialog\TaskTypeDialog.xaml.cs">
-      <DependentUpon>TaskTypeDialog.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Dialog\AGVLocationDialog.xaml.cs">
-      <DependentUpon>AGVLocationDialog.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Hardware\HardwarePLCInfoView.xaml.cs">
       <DependentUpon>HardwarePLCInfoView.xaml</DependentUpon>
@@ -440,22 +419,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Dialog\PopUpDialog.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Dialog\EncryptionDialog.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Dialog\TaskDialog.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Dialog\TaskTypeDialog.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Dialog\AGVLocationDialog.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -823,4 +786,21 @@
   </Target>
   <Import Project="..\packages\EntityFramework.6.4.4\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.4.4\build\EntityFramework.targets')" />
   <Import Project="..\packages\MaterialDesignThemes.4.9.0\build\MaterialDesignThemes.targets" Condition="Exists('..\packages\MaterialDesignThemes.4.9.0\build\MaterialDesignThemes.targets')" />
+  <!--
+    图片/字体既作为 Resource 嵌入程序集，同时按原目录结构复制到输出目录。
+    Resource 项上的 CopyToOutputDirectory 不会被 MSBuild 生效，所以用下面的 Copy 补一份，
+    避免运行时代码用相对路径（Assets/Images/...）找图时报 DirectoryNotFoundException。
+  -->
+  <ItemGroup>
+    <AssetsImageToOutput Include="Assets\Images\**\*.*" />
+    <AssetsFontToOutput Include="Assets\Fonts\**\*.*" />
+  </ItemGroup>
+  <Target Name="CopyAssetsToOutput" AfterTargets="Build">
+    <Copy SourceFiles="@(AssetsImageToOutput)"
+          DestinationFiles="@(AssetsImageToOutput->'$(OutDir)Assets\Images\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(AssetsFontToOutput)"
+          DestinationFiles="@(AssetsFontToOutput->'$(OutDir)Assets\Fonts\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

@@ -63,8 +63,8 @@
             <DataGrid.Columns>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding devid,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="设备编号"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isconnect,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="通讯状态"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isopen,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="开门点位"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isopendoor,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="开门到位点位"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isopen,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="开门"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isopendoor,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="开门到位状态"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

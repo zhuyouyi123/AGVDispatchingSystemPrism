@@ -1,5 +1,4 @@
 using AGVDispatchingSystemEFModel;
-using AGVDispatchingSystemPrism.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -21,14 +20,14 @@ namespace AGVDispatchingSystemInterface
             }
         }
 
-        private static string inlock = "inlock";
-        private static InterfaceUseClass interfaceUseClass { get; set; }
-        public static InterfaceUseClass GetInterfaceUseClass()
-        {
-            lock (inlock)
-            {
-                return interfaceUseClass ?? (interfaceUseClass = new InterfaceUseClass());
-            }
-        }
+        //private static string inlock = "inlock";
+        //private static InterfaceUseClass interfaceUseClass { get; set; }
+        //public static InterfaceUseClass GetInterfaceUseClass()
+        //{
+        //    lock (inlock)
+        //    {
+        //        return interfaceUseClass ?? (interfaceUseClass = new InterfaceUseClass());
+        //    }
+        //}
     }
 }

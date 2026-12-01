@@ -15,7 +15,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public HardwarePLCInfoViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
 
 

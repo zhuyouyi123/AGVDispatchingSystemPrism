@@ -9,98 +9,102 @@
              prism:ViewModelLocator.AutoWireViewModel="True"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Grid x:Name="MapRoot" ClipToBounds="True" Background="Transparent"
-      MouseWheel="MapRoot_MouseWheel"
-      PreviewMouseLeftButtonDown="MapRoot_PreviewMouseLeftButtonDown"
-      PreviewMouseMove="MapRoot_PreviewMouseMove"
-      PreviewMouseLeftButtonUp="MapRoot_PreviewMouseLeftButtonUp"
-      LostMouseCapture="MapRoot_LostMouseCapture">
-    <!--背景独立出来，不跟地图一起拖动缩放-->
-    <Rectangle>
-        <Rectangle.Fill>
+             d:DesignHeight="450" d:DesignWidth="800"
+             MouseLeftButtonDown="UserControl_MouseLeftButtonDown"
+             MouseMove="UserControl_MouseMove"
+             MouseLeftButtonUp="UserControl_MouseLeftButtonUp"
+             MouseWheel="UserControl_MouseWheel"
+             MouseDoubleClick="UserControl_MouseDoubleClick">
+    <Grid x:Name="RootGrid">
+        <Grid.Background>
             <ImageBrush RenderOptions.BitmapScalingMode="HighQuality" ImageSource="../Assets/Images/20240930/背景.png" Stretch="Fill"/>
-        </Rectangle.Fill>
-    </Rectangle>
-    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal" Margin="0,0,20,60" Panel.ZIndex="2">
+        </Grid.Background>
+
+        <!-- 地图容器（保留不动） -->
+        <Grid x:Name="MapContainer" ClipToBounds="True" Margin="0,35,0,0">
+            <Canvas x:Name="MapCanvas">
+                <Canvas.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="MapScale" ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform x:Name="MapTranslate" X="0" Y="0"/>
+                    </TransformGroup>
+                </Canvas.RenderTransform>
+                <ItemsControl ItemsSource="{Binding Lists}" Panel.ZIndex="1">
+                    <ItemsControl.Resources>
+                        <DataTemplate DataType="{x:Type ViewModels:MAPViewModel}">
+                            <Views:MAPView/>
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type ViewModels:AGVViewModel}">
+                            <Views:AGVView/>
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type ViewModels:PathViewModel}">
+                            <Views:PathView/>
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type ViewModels:DeviceViewModel}">
+                            <Views:DeviceView/>
+                        </DataTemplate>
+
+                        <DataTemplate DataType="{x:Type ViewModels:AutomaticDoorViewModel}">
+                            <Views:AutomaticDoorView/>
+                        </DataTemplate>
+                    </ItemsControl.Resources>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="Canvas.Top" Value="{Binding Top, Mode=OneWay}"/>
+                            <Setter Property="Canvas.Left" Value="{Binding Left, Mode=OneWay}"/>
+                            <Setter Property="Canvas.ZIndex" Value="{Binding ZIndex, Mode=OneWay}"/>
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
+                </ItemsControl>
+            </Canvas>
+        </Grid>
+        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal" Margin="0,0,20,60" Panel.ZIndex="2">
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
                 <StackPanel.Background>
                     <ImageBrush ImageSource="../Assets/Images/20240930/信息栏.png" Stretch="Fill"></ImageBrush>
                 </StackPanel.Background>
-                <Ellipse Height="15" Width="15" Fill="GreenYellow" Margin="5">
-                </Ellipse>
-                <TextBlock Text="正常状态" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" Background="Transparent" 
-                Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
+                <Ellipse Height="15" Width="15" Fill="GreenYellow" Margin="5"></Ellipse>
+                <TextBlock Text="正常状态" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" 
+                           Background="Transparent" Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
                 <StackPanel.Background>
                     <ImageBrush ImageSource="../Assets/Images/20240930/信息栏.png" Stretch="Fill"></ImageBrush>
                 </StackPanel.Background>
-                <Ellipse Height="15" Width="15" Fill="Gray" Margin="5">
-                </Ellipse>
-                <TextBlock Text="网络断开" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" Background="Transparent" 
-          Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
+                <Ellipse Height="15" Width="15" Fill="Gray" Margin="5"></Ellipse>
+                <TextBlock Text="网络断开" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" 
+                           Background="Transparent" Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
                 <StackPanel.Background>
                     <ImageBrush ImageSource="../Assets/Images/20240930/信息栏.png" Stretch="Fill"></ImageBrush>
                 </StackPanel.Background>
-                <Ellipse Height="15" Width="15" Fill="Orange" Margin="5">
-                </Ellipse>
-                <TextBlock Text="低电报警" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" Background="Transparent" 
-                           Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
+                <Ellipse Height="15" Width="15" Fill="Orange" Margin="5"></Ellipse>
+                <TextBlock Text="低电报警" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" 
+                           Background="Transparent" Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
                 <StackPanel.Background>
                     <ImageBrush ImageSource="../Assets/Images/20240930/信息栏.png" Stretch="Fill"></ImageBrush>
                 </StackPanel.Background>
-                <Ellipse Height="15" Width="15" Fill="#FF00E7" Margin="5">
-                </Ellipse>
-                <TextBlock Text="系统报警" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" Background="Transparent" 
-Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
+                <Ellipse Height="15" Width="15" Fill="#FF00E7" Margin="5"></Ellipse>
+                <TextBlock Text="系统报警" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" 
+                           Background="Transparent" Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
                 <StackPanel.Background>
                     <ImageBrush ImageSource="../Assets/Images/20240930/信息栏.png" Stretch="Fill"></ImageBrush>
                 </StackPanel.Background>
-                <Ellipse Height="15" Width="15" Fill="Red" Margin="5">
-                </Ellipse>
-                <TextBlock Text="设备报警" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" Background="Transparent" 
-          Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
+                <Ellipse Height="15" Width="15" Fill="Red" Margin="5"></Ellipse>
+                <TextBlock Text="设备报警" FontSize="{StaticResource sinZe1}" FontWeight="Bold" Margin="0,0,10,0" 
+                           Background="Transparent" Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center"></TextBlock>
             </StackPanel>
         </StackPanel>
-        <ItemsControl x:Name="MapItems" ItemsSource="{Binding Lists}" Panel.ZIndex="1">
-            <ItemsControl.Resources>
-                <DataTemplate DataType="{x:Type ViewModels:MAPViewModel}"> <!--地图界面-->
-                    <Views:MAPView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModels:AGVViewModel}"><!--AGV图标-->
-                    <Views:AGVView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModels:PathViewModel}"><!--路线界面-->
-                    <Views:PathView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModels:DeviceViewModel}">
-                    <!--休息站点和充电站点图标-->
-                    <Views:DeviceView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModels:AutomaticDoorViewModel}"><!--自动门图标-->
-                    <Views:AutomaticDoorView/>
-                </DataTemplate>
-            </ItemsControl.Resources>
-            <!--下面这一段注释掉。小车位置无法实时刷新-->
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <Canvas/>
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemContainerStyle>
-                <Style TargetType="ContentPresenter">
-                    <Setter Property="Canvas.Top" Value="{Binding Top, Mode=OneWay}"/>
-                    <Setter Property="Canvas.Left" Value="{Binding Left, Mode=OneWay}"/>
-                    <Setter Property="Canvas.ZIndex" Value="{Binding ZIndex, Mode=OneWay}"/>
-                </Style>
-            </ItemsControl.ItemContainerStyle>
-        </ItemsControl>
+
     </Grid>
 </UserControl>

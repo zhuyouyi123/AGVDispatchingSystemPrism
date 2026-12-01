@@ -28,7 +28,7 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public string sysmaterialname { get; set; }
         /// <summary>
-        /// 系统设定物料类型
+        /// 物料类型int
         /// </summary>
         public int materialtype { get; set; }
         /// <summary>

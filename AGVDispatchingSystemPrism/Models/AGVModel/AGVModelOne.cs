@@ -190,7 +190,7 @@ namespace AGVDispatchingSystemPrism.Models
         /// <summary>
         /// 还原状态
         /// </summary>
-        public void ReturnInitial()
+        private void ReturnInitial()
         {
             ExecuteAction = ApplyTask;
             TaskInfo = null;
@@ -210,7 +210,8 @@ namespace AGVDispatchingSystemPrism.Models
                 var station = GlobalValues.GetAgvStationInfos().FirstOrDefault(x=>x.station== AGVStateServer.AGVCurrentStation);
                 if (station != null)
                 {
-                    GlobalValues.GetQueueModel().QueryPositionFour(station.grps, agvinfo.devid);
+                    int pos = 0;
+                    GlobalValues.GetQueueModel().QueryPosition_Normal(agvinfo.devid, station.grps, true, ref pos);
                 }
                 GlobalValues.GetQueueModel().ReleaseAllGroups4Device(agvinfo.devid, AGVStateServer.AGVCurrentStation);
             }
@@ -222,7 +223,7 @@ namespace AGVDispatchingSystemPrism.Models
         /// </summary>
         public void OccupyDeviceTypeClass()
         {
-            var deviceTypeClasses = DeviceModel.DeviceModels.Where(x => x.Station == AGVStateServer.AGVCurrentStation&&x.Agvdevid == agvinfo.devid);
+            var deviceTypeClasses = DeviceModel.DeviceModels.Where(x => x.Station == AGVStateServer.AGVCurrentStation);
             if (deviceTypeClasses == null) return;
             foreach (var deviceTypeClass in deviceTypeClasses)
             {
@@ -235,6 +236,10 @@ namespace AGVDispatchingSystemPrism.Models
             LowBatteryCharging = false;
         }
 
+        /// <summary>
+        /// 更新任务状态
+        /// </summary>
+        /// <param name="taskState"></param>
         public void UpdateFinsishTaskTaskState(TaskStateEnum taskState)
         {
             try
@@ -247,6 +252,7 @@ namespace AGVDispatchingSystemPrism.Models
                     WalkingModel.ReturnInitial();
                     ReturnInitial();
                 }
+
             }
             catch (Exception ex)
             {

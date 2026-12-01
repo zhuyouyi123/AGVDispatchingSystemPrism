@@ -1,5 +1,6 @@
-using AGVDispatchingSystemEFModel;
+﻿using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
+using AGVDispatchingSystemPrism.Model;
 using AGVDispatchingSystemPrism.Models;
 using MaterialDesignThemes.Wpf;
 using System;

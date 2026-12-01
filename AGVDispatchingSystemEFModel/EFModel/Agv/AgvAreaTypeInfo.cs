@@ -24,68 +24,73 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public int maptype { get; set; }
         /// <summary>
-        /// 取满放满
+        /// 任务类型-上料、满料
         /// </summary>
         public int tasktype1 { get; set; }
         /// <summary>
-        /// 取空放空
+        /// 任务类型2-下料、空轴
         /// </summary>
         public int tasktype2 { get; set; }
         /// <summary>
-        /// 取满取空
+        /// 任务类型3-空满交替
         /// </summary>
         public int tasktype3 { get; set; }
         /// <summary>
-        /// 放满放空
+        /// 任务类型4
         /// </summary>
         public int tasktype4 { get; set; }
         /// <summary>
-        /// 取空取满
+        /// 任务类型5
         /// </summary>
         public int tasktype5 { get; set; }
         /// <summary>
-        /// 放空放满
+        /// 任务类型6
         /// </summary>
         public int tasktype6 { get; set; }
         /// <summary>
-        /// 取满放满
+        /// 任务类型6-MES主机下料口等待换空轴
+        /// </summary>
+        public int tasktype7 { get; set; }
+        /// <summary>
+        /// 区域1
         /// </summary>
         public int areatype1 { get; set; }
         /// <summary>
-        /// 取空放空
+        /// 区域2
         /// </summary>
         public int areatype2 { get; set; }
         /// <summary>
-        /// 取满取空
+        /// 区域3
         /// </summary>
         public int areatype3 { get; set; }
         /// <summary>
-        /// 放满放空
+        /// 区域4
         /// </summary>
         public int areatype4 { get; set; }
         /// <summary>
-        /// 取空取满
+        /// 区域5
         /// </summary>
         public int areatype5 { get; set; }
         /// <summary>
-        /// 放空放满
+        /// 区域6
         /// </summary>
         public int areatype6 { get; set; }
+        /// <summary>
+        /// 预留类型字段
+        /// </summary>
+        public int reservetype01 { get; set; }
+        /// <summary>
+        /// 预留类型字段
+        /// </summary>
+        public int reservetype02 { get; set; }
         /// <summary>
         /// 自动刷新类型
         /// </summary>
         public int automatictype { get; set; }
         /// <summary>
-        /// 请求来源
+        /// 自动刷新类型2
         /// </summary>
-        public int reqsource { get; set; }
-        /// <summary>
-        /// 库区
-        /// </summary>
-        public int warehouse { get; set; }
-        /// <summary>
-        /// 注释
-        /// </summary>
+     
         public string remark { get; set; }
 
 

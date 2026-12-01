@@ -1,1420 +1,689 @@
-using AGVDispatchingSystemEFModel;
-using AGVDispatchingSystemPrism.Common;
-using Newtonsoft.Json;
-using RCSAlgorithm;
-using S7.Net.Types;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using System.Web.UI.WebControls;
 using System.Windows.Documents;
+using AGVDispatchingSystemEFModel;
+using AGVDispatchingSystemPrism.Common;
+using log4net.Core;
+using Newtonsoft.Json;
 
 namespace AGVDispatchingSystemPrism.Models
 {
     public partial class TaskProcessModel
-    {
-        #region 线程2
+    { 
+        /// <summary>
+        /// 刷新设备信息,心跳
+        /// </summary>
+        private void RefreshHost()
+        {
+            while (GlobalValues.isClosing)
+            {
+                try
+                { 
+                    RefreshHostOne();
+                    Task.Delay(PineMath.MaxTime).Wait();
+                }
+                catch (Exception ex)
+                {
+                    LogClass.Push($"方法名-RefreshHost：{ex.Message}");
+                    Task.Delay(PineMath.MaxTime).Wait();
+                }
+            }
+        }
 
-        #region 刷新任务
         /// <summary>
-        /// 刷任务
+        /// 刷新心跳
         /// </summary>
-        private void RefreshTaskAutomaticType()
+        private void RefreshHostOne()
         {
             try
             {
-                var tasks = GlobalValues.GetData().Query<TaskInfo>(x => x.tasktype == 0);
-                foreach (var list in tasks)
-                {
-                    switch ((AutomaticTypeEnum)list.automatictype)
-                    {
-                        case AutomaticTypeEnum.Two://涂布上料缓存架备料
-                            TaskAutomaticTypeTwo(list);
-                            break;
-                        case AutomaticTypeEnum.Six://辊压下料小极卷库或输送线送满料
-                            TaskAutomaticTypeSix(list);
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-RefreshTaskAutomaticType：{ex.Message}");
-            }
-        }
-        /// <summary>
-        /// 涂布上料缓存架备料
-        /// </summary>
-        /// <param name="taskInfo"></param>
-        private void TaskAutomaticTypeTwo(TaskInfo taskInfo)
-        {
-            try
-            {
-                if(string.IsNullOrEmpty(taskInfo.code))
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"当前任务未绑定物料信息！");
-                    return;
-                }
-                //查找设备信息
-                var devid = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskInfo.devid && x.isenable);
-                if (devid == null)
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"未找到设备编号：{taskInfo.devid}相关信息！");
-                    return;
-                }
-                //查找所在区域
-                var agvAreaTypeInfo = GlobalValues.GetData().FirstOrDefault<AgvAreaTypeInfo>(x => x.areatype == devid.areatype);
-                if (agvAreaTypeInfo == null)
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"未找到设备编号：{taskInfo.devid} 所在区域相关信息！");
-                    return;
-                }
-                //提升机
-                var list = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.areatype == agvAreaTypeInfo.areatype1 && x.isenable);
-                if (list == null)
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"未找到设备编号：{taskInfo.devid}相关信息！");
-                    return;
-                }
-                //点位
-                var points = GlobalValues.GetPoints(list);
-                if (points == null)
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"设备：{list.devid}点位信息出现错误");
-                    return;
-                }
-                //是否有料
-                object ovalue = true;
-                bool? b = GlobalValues.ProcessPoint(points[5], ReadOrWriteType.Read, ovalue, out object retvalue);
-                //是否放货
-                if (taskInfo.isapply)
-                {
-                    GlobalValues.ProcessPoint(points[1], ReadOrWriteType.WriteOrRead, false, out retvalue);
-                    GlobalValues.ProcessPoint(points[3], ReadOrWriteType.WriteOrRead, false, out retvalue);
-                }
-                else
-                {
-                    if (b != true)
-                    {
-                        GlobalValues.ProcessPoint(points[1], ReadOrWriteType.WriteOrRead, false, out retvalue);
-                        GlobalValues.ProcessPoint(points[3], ReadOrWriteType.WriteOrRead, false, out retvalue);
-                        GlobalValues.TaskRemark(taskInfo, $"设备：{list.devid}-有货检测失败！");
-                        return;
-                    }
-                    //任务号+放货申请
-                    var b0 = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.WriteOrRead, taskInfo.taskid, out retvalue);
-                    var b1 = GlobalValues.ProcessPoint(points[1], ReadOrWriteType.WriteOrRead, true, out retvalue);
-                    if (b0 == true && b1 == true)
-                    {
-                        //放货允许
-                        var b2 = GlobalValues.ProcessPoint(points[2], ReadOrWriteType.Read, true, out retvalue);
-                        if (b2 == true)
-                        {
-                            //放货完成
-                            var b3 = GlobalValues.ProcessPoint(points[3], ReadOrWriteType.WriteOrRead, true, out retvalue);
-                            if (b3 == true)
-                            {
-                                //收到放货完成
-                                var b4 = GlobalValues.ProcessPoint(points[4], ReadOrWriteType.Read, true, out retvalue);
-                                if (b4 == true)
-                                {
-                                    taskInfo.isapply = true;
-                                    GlobalValues.GetData().Update<TaskInfo>(taskInfo);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-TaskAutomaticTypeTwo：{ex.Message}");
-            }
-        }
-        /// <summary>
-        /// 辊压下料小极卷库或输送线送满料
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        private void TaskAutomaticTypeSix(TaskInfo taskInfo)
-        {
-            try
-            {
-                var item = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == taskInfo.devid && x.isenable);
-                if (item == null)
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"未找到设备编号：{taskInfo.devid}相关信息！");
-                    return;
-                }
-                var areatypeinfo = GlobalValues.GetData().FirstOrDefault<AgvAreaTypeInfo>(x => x.areatype == item.areatype);
-                if (areatypeinfo == null)
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"未找到设备编号：{taskInfo.devid}相关区域信息！");
-                    return;
-                }
-                var sysm = GlobalValues.GetData().FirstOrDefault<SysMaterialInfo>(x => x.materialtype == (int)MaterialTypeEnum.One);
-                if (sysm == null)
-                {
-                    GlobalValues.TaskRemark(taskInfo, $"系统物料类型未配置：{(int)MaterialTypeEnum.One}信息！");
-                    return;
-                }
-                var tms = GlobalValues.GetData().Query<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id && x.sysmaterialtype != sysm.sysmaterialtype);
-                //int count = 4;
-                //if (tms.Count() != count)
-                //{
-                //    GlobalValues.TaskRemark(taskInfo, $"设备编号：{taskInfo.devid}相关物料信息数量不符合-{count}！");
-                //    return;
-                //}
-               
-                if (GlobalValues.GetSetting().IsHardWare)
-                {
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        GlobalValues.TaskRemark(taskInfo, $"设备编号：{taskInfo.devid}点位信息出现错误！");
-                        return;
-                    }
-                    object ovalue = true;
-                    var b1 = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, ovalue, out object retvalue);
-                    var b2 = GlobalValues.ProcessPoint(points[4], ReadOrWriteType.Read, ovalue, out retvalue);
-                    var b3 = GlobalValues.ProcessPoint(points[5], ReadOrWriteType.Read, ovalue, out retvalue);
-                    var b4 = GlobalValues.ProcessPoint(points[6], ReadOrWriteType.Read, ovalue, out retvalue);
-                    var b5 = GlobalValues.ProcessPoint(points[7], ReadOrWriteType.Read, ovalue, out retvalue);
-                    if (b1 != true || b2 != true || b3 != true || b4 != true || b5 != true)
-                    {
-                        GlobalValues.TaskRemark(taskInfo, $"设备编号：{taskInfo.devid}当前状态检测异常：{b1}-{b2}-{b3}-{b4}-{b5}！");
-                        return;
-                    }
-                }
-                if (taskInfo.isapply) return;
-                var tm = tms.FirstOrDefault();
-                RequestInOutClass requestInOutClass = new RequestInOutClass()
-                {
-                    floor = areatypeinfo.reqsource,
-                    yinyang = areatypeinfo.warehouse,
-                    inout = (int)WMSInOut.One,
-                    taskid = taskInfo.taskid,
-                    materialtype = tm.sysmaterialtype,
-                    materialname=tm.sysmaterialtype,
-                    traynumber = tm.trayno,
-                };
-                foreach (var tmitem in tms)
-                {
-                    MaterialInfo materialInfo = new MaterialInfo()
-                    {
-                        workorder = tmitem.workorder,
-                        workunit = tmitem.workunit,
-                        materialLotCode = tmitem.code,
-                        polarity = tmitem.polarity,
-                        materialnum = tmitem.materialnum,
-                        producttype = tmitem.producttype,
-                        workline = tmitem.workline,
-                        quantity = tmitem.quantity,
-                        nondefective = tmitem.nondefective,
-                        NG = tmitem.ng,
-                        starttime = tmitem.starttime,
-                        overtime = tmitem.overtime,
-                        user = tmitem.user,
-                        failuredate = tmitem.failuredate,
-                        back01 = tmitem.back01,
-                        back02 = tmitem.back02,
-                        back03 = tmitem.back03,
-                        back04 = tmitem.back04,
-                        back05 = tmitem.back05,
-                    };
-                    requestInOutClass.data.Add(materialInfo);
-                }
-                string msg = null;
-                bool b = GlobalValues.GetInterfaceUseClass().WritePostOrGet(true, (int)InterfaceEnum.WMSRequestInOut, requestInOutClass, ref msg);
-                if (b)
-                {
-                    ResultClass resultClass = JsonConvert.DeserializeObject<ResultClass>(msg);
-                    if (resultClass.code)
-                    {
-                        taskInfo.actiontype = (int)ActionTypeEnum.Action1;
-                        taskInfo.tasktype = areatypeinfo.tasktype1;
-                        taskInfo.maptype = areatypeinfo.maptype;
-                        taskInfo.areatype = areatypeinfo.areatype;
-                        taskInfo.devidget = taskInfo.devid;
-                        taskInfo.devidput = resultClass.devid;
-                        taskInfo.code = StringProcess.CombinationS(tms.Select(x => x.code).ToList());
-                        taskInfo.isapply = true;
-                        item.remark = taskInfo.taskid;
-                        GlobalValues.GetData().Updates<TaskInfo, AgvLocationInfo>(taskInfo,item);
-                    }
-                    else
-                    {
-                        GlobalValues.TaskRemark(taskInfo, msg);
-                    }
-                }
-                else
-                {
-                    GlobalValues.TaskRemark(taskInfo, msg);
-                }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-TaskAutomaticTypeSix：{ex.Message}");
-            }
-        }
-        #endregion
-
-        #region  刷新区域
-        /// <summary>
-        /// 刷新设备任务
-        /// </summary>
-        private void RefreshAgvAreaAutomaticType()
-        {
-            try
-            {
-                var lists = GlobalValues.GetData().Query<AgvAreaTypeInfo>(x => x.automatictype > 0);
+                var lists = GlobalValues.GetData().Query<HardwarePointInfo>(x => x.isheartbeat);
                 foreach (var list in lists)
                 {
-                    switch ((AutomaticTypeEnum)list.automatictype)
+                    //GlobalValues.ProcessPoint(list.id, ReadOrWriteType.WriteOrRead, list.hearvalue, out object retvalue);
+                    GlobalValues.ProcessPoint(list.id, ReadOrWriteType.Read, false, out object retvalue);//20250711
+                }
+            }
+            catch (Exception ex)
+            {
+                LogClass.Push($"方法名-RefreshHostOne：{ex.Message}");
+            }
+        } 
+
+        #region 线程2
+
+        /// <summary>
+        /// 用于处理任务信息和任务日志上传
+        /// </summary>
+        private void TaskProcess()
+        {
+            while (GlobalValues.isClosing)
+            {
+                try
+                {
+                    //CreateTaskAll_KT();// 空托回立库任务
+
+                    IsTssuedTask();   //刷新任务处理,生成AGV动作
+
+                    TaskLogProcessing(); //任务日志处理
+
+                    Task.Delay(PineMath.TwoTime).Wait();
+                }
+                catch (Exception ex)
+                {
+                    LogClass.Push($"方法名-TaskProcess：{ex.Message}");
+                    Task.Delay(PineMath.MaxTime).Wait();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 刷新任务处理
+        /// </summary>
+        private void CreateTaskAll_KT()
+        {
+            var taskinfoList = GlobalValues.GetData().Query<TaskInfo>(x => x.tasktype == (int)TaskTypeEnum.out_kt && x.actiontype == 0 && !x.isissued);
+            foreach (var taskinfo in taskinfoList)
+            {
+                try
+                {
+                    bool b = false;
+                    if (!string.IsNullOrEmpty(taskinfo.devidput)) continue;
+
+                    var addressinfo = GlobalValues.GetData().FirstOrDefault<SysAddressInfo>(x => x.addresstype == (int)InterfaceEnum.WMS_Kt_Back && x.isenable);
+                    if (addressinfo == null)
                     {
-                        case AutomaticTypeEnum.One://提升机物料检测
-                            AreaAutomaticTypeOne(list);
+                        GlobalValues.TaskRemark(taskinfo, "接口管理中出入库申请接口地址未启用或者配置");
+                        continue;
+                    }
+
+                    var WmsKt = new
+                    {
+                    };
+                    string value = JsonConvert.SerializeObject(WmsKt);
+                    string strResult = null;
+                    b = GlobalValues.GetInterfaceUseClass().WritePost(addressinfo.address, value, ref strResult);
+                    if (!b)
+                    {
+                        GlobalValues.TaskRemark(taskinfo, strResult);
+                        continue;
+                    }
+    
+                }
+                catch (Exception ex)
+                {
+                    LogClass.Push($"方法名-CreateTaskAll_KT：{ex.Message}");
+                }
+            }
+        }
+ 
+        /// <summary>
+        /// 任务处理
+        /// </summary>
+        private void IsTssuedTask()
+        {
+            var tasks = GlobalValues.GetData().Query<TaskInfo>(x => x.tasktype != 0 && x.actiontype != 0 && x.isissued == false);
+            foreach (var task in tasks)
+            {
+                try
+                {
+                    switch ((ActionTypeEnum)task.actiontype)
+                    {
+                        case ActionTypeEnum.Action7://满轴站点搬运-完成
+                            CommonTaskDetection01(task);//取满放满
                             break;
-                        case AutomaticTypeEnum.Two://涂布上料缓存架备料
-                            AreaAutomaticTypeTwo(list);
+                        case ActionTypeEnum.Action8://空轴站点搬运-完成
+                            CommonTaskDetection02(task);//取空放空
                             break;
-                        case AutomaticTypeEnum.Three://涂布上料口任务
-                            AreaAutomaticTypeThree(list);
+                        case ActionTypeEnum.Action9: //室外AGV空托入库
+                            CommonTaskDetection01_kt(task);//只去放货点动作
                             break;
-                        case AutomaticTypeEnum.Four://涂布下料口任务
-                            AreaAutomaticTypeFour(list);
+                        case ActionTypeEnum.Action10: //室外AGV满托去碳化
+                            CommonTaskDetection10(task);
                             break;
-                        case AutomaticTypeEnum.Five://辊压上料口任务
-                            AreaAutomaticTypeFive(list);
-                            break;
-                        case AutomaticTypeEnum.Seven://辊压下料小极卷库或输送线取空托盘
-                            AreaAutomaticTypeSeven(list);
+                        case ActionTypeEnum.Action100:
+                            ChargeOrRestDetailInfo(task);
                             break;
                         default:
                             break;
                     }
+                    Task.Delay(PineMath.MaxTime).Wait();
                 }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-RefreshAgvAreaAutomaticType：{ex.Message}");
+                catch (Exception ex)
+                {
+                    LogClass.Push($"任务号：{task.taskid} 出现异常：{ex.Message}");
+                }
             }
         }
-        /// <summary>
-        /// 检测提升机状态
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        private void AreaAutomaticTypeOne(AgvAreaTypeInfo agvAreaTypeInfo)
-        {
-            try
-            {
-                //提升机
-                var list = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.areatype == agvAreaTypeInfo.areatype && x.isenable);
-                if (list == null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}未找到取满料设备信息");
-                    return;
-                }
-                //是否有任务占用
-                var taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == list.remark);
-                if (taskinfo != null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{list.devid}已被任务号：{taskinfo.taskid}占用");
-                    return;
-                }
-                //点位
-                var points = GlobalValues.GetPoints(list);
-                if (points == null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{list.devid}点位信息出现错误");
-                    return;
-                }
 
-                //任务号
-                GlobalValues.ProcessPoint(points[6], ReadOrWriteType.Read, null, out object retvalue);
-                string taskid = $"{retvalue}";
-                if (string.IsNullOrEmpty(taskid))
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{list.devid}-点位：{points[1]}读取任务号为空");
-                    return;
-                }
-                taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == taskid);
-                if(taskinfo==null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{list.devid}-点位：{points[1]}读取任务号:{taskid}未找到相关任务信息，请人工进行处理！");
-                    return;
-                }
-                int tasktype = 0;
-                int tasktype1 = 0;
-                string devidget = null;
-                string devidgetput = null;
-                string devidput = null;
-                if (taskinfo.actiontype ==  (int)ActionTypeEnum.Action1)
-                {
-                   
-                    tasktype = agvAreaTypeInfo.tasktype1;
-                    devidget = list.devid;
-                    devidput = taskinfo.devid;
-                }
-                else
-                {
-                    tasktype = agvAreaTypeInfo.tasktype5;
-                    tasktype1 = agvAreaTypeInfo.tasktype6;
-                    devidget = taskinfo.devid;
-                    devidgetput = list.devid;
-                    devidput = taskinfo.devid;
-                }
-                taskinfo.tasktype = tasktype;
-                taskinfo.tasktype1 = tasktype1;
-                taskinfo.devidget = devidget;
-                taskinfo.devidgetput = devidgetput;
-                taskinfo.devidput = devidput;
-                taskinfo.isapply = true;
-                list.remark = taskinfo.taskid;
-                GlobalValues.GetData().Updates<TaskInfo, AgvLocationInfo>(taskinfo, list);
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-AreaAutomaticTypeOne：{ex.Message}");
-            }
-        }
         /// <summary>
-        /// 涂布上料缓存架备料
+        /// 室外AGV空托入库,只去放货点动作
         /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        private void AreaAutomaticTypeTwo(AgvAreaTypeInfo agvAreaTypeInfo)
+        /// <param name="task"></param>
+        private void CommonTaskDetection01_kt(TaskInfo task)
         {
-            try
-            {
-                var sysm = GlobalValues.GetData().FirstOrDefault<SysMaterialInfo>(x => x.materialtype == (int)MaterialTypeEnum.One);
-                if (sysm == null)
-                {
-                    LogClass.PushRecord($"系统物料类型未配置：{(int)MaterialTypeEnum.One}信息！");
-                    return;
-                }
-                AgvLocationInfo devid = null;
-                ActionTypeEnum actiontype = ActionTypeEnum.Action0;
-                var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == agvAreaTypeInfo.areatype && x.isenable).OrderBy(x => x.sort);
-                foreach (var item in lists)
-                {
-                    var task = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                    if (task != null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{task.taskid}占用");
-                        continue;
-                    }
-                    var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id);
-                    if (GlobalValues.GetSetting().IsHardWare)
-                    {
-                        var points = GlobalValues.GetPoints(item);
-                        if (points == null)
-                        {
-                            LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                            continue;
-                        }
-                        bool ovalue = false;
-                        var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, ovalue, out object retvalue);
-                        if (tm == null && b == false)
-                        {
-                            devid = item;
-                            actiontype = ActionTypeEnum.Action1;
-                            break;
-                        }
-                        if (tm?.sysmaterialtype == sysm.sysmaterialtype && b == true)
-                        {
-                            devid = item;
-                            actiontype = ActionTypeEnum.Action4;
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        if (tm == null)
-                        {
-                            devid = item;
-                            actiontype = ActionTypeEnum.Action1;
-                            break;
-                        }
-                        if (tm?.sysmaterialtype == sysm.sysmaterialtype)
-                        {
-                            devid = item;
-                            actiontype = ActionTypeEnum.Action4;
-                            break;
-                        }
-                    }
-                }
-                if (devid == null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-无需要备料缓存架");
-                    return;
-                }
-                string time = StringProcess.NowTime2;
-                TaskInfo taskInfo = new TaskInfo()
-                {
-                    taskid = $"{devid.devid}-{time}",
-                    automatictype = agvAreaTypeInfo.automatictype,
-                    actiontype = (int)actiontype,
-                    maptype = agvAreaTypeInfo.maptype,
-                    areatype = agvAreaTypeInfo.areatype,
-                    devid = devid.devid,
-                    createtime = time,
-                };
-                devid.remark = taskInfo.taskid;
-                GlobalValues.GetData().UpdateAdd<AgvLocationInfo, TaskInfo>(devid, taskInfo);
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-AreaAutomaticTypeTwo：{ex.Message}");
-            }
-        }
-        /// <summary>
-        /// 涂布上料口任务
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        private void AreaAutomaticTypeThree(AgvAreaTypeInfo agvAreaTypeInfo)
-        {
-            try
-            {
-                var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == agvAreaTypeInfo.areatype && x.isenable).OrderBy(x => x.sort);
-                foreach (var item in lists)
-                {
-                    var taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                    if (taskinfo != null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{taskinfo.taskid}占用");
-                        continue;
-                    }
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        continue;
-                    }
-                    object ovalue = (int)HostTaskTypeEnum.Zero;
-                    var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, ovalue, out object retvalue);
-                    if (b != false)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}当前点位状态：{retvalue}");
-                        continue;
-                    }
-                    taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.devid == item.devid&&x.automatictype== agvAreaTypeInfo.automatictype);
-                    if (taskinfo == null)
-                    {
-                        string time = StringProcess.NowTime;
-                        taskinfo = new TaskInfo()
-                        {
-                            taskid = $"{item.devid}-{time}",
-                            automatictype = agvAreaTypeInfo.automatictype,
-                            maptype = agvAreaTypeInfo.maptype,
-                            areatype = agvAreaTypeInfo.areatype,
-                            devid = item.devid,
-                            createtime = time,
-                        };
-                        GlobalValues.GetData().Insert<TaskInfo>(taskinfo);
-                        continue;
-                    }
-                    else
-                    {
-                        if (taskinfo.tasktype > 0)continue;
-                    }
-                    var sysm = GlobalValues.GetData().FirstOrDefault<SysMaterialInfo>(x => x.materialtype == (int)MaterialTypeEnum.One);
-                    if (sysm == null)
-                    {
-                        GlobalValues.TaskRemark(taskinfo, $"系统物料类型未配置：{(int)MaterialTypeEnum.One}信息！");
-                        return;
-                    }
-                    string hosttasktype = $"{retvalue}";
-                    if(hosttasktype==$"{(int)HostTaskTypeEnum.One}")
-                    {
-                        AreaAutomaticTypeThree(agvAreaTypeInfo, item, HostTaskTypeEnum.One,IsFull, taskinfo, sysm);
-                    }
-                    if (hosttasktype == $"{(int)HostTaskTypeEnum.Two}")
-                    {
-                        AreaAutomaticTypeThree(agvAreaTypeInfo, item, HostTaskTypeEnum.Two, IsEmpty, taskinfo, sysm);
-                    }
-                    if (hosttasktype == $"{(int)HostTaskTypeEnum.Three}")
-                    {
-                        AreaAutomaticTypeThree(agvAreaTypeInfo, item, HostTaskTypeEnum.Three, IsFull, taskinfo, sysm);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-AreaAutomaticTypeThree：{ex.Message}");
-            }
-        }
-        /// <summary>
-        /// 涂布上料口动作类型
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="hostdevid"></param>
-        /// <param name="hostTaskTypeEnum"></param>
-        /// <param name="action"></param>
-        private void AreaAutomaticTypeThree(AgvAreaTypeInfo agvAreaTypeInfo, AgvLocationInfo hostdevid, HostTaskTypeEnum hostTaskTypeEnum, Func<TaskMaterialInfo, bool?, string, bool> action, TaskInfo taskinfo, SysMaterialInfo sysm)
-        {
-            AgvLocationInfo devid = null;
-            string code = null;
-            var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == agvAreaTypeInfo.areatype1 && x.isenable).OrderBy(x => x.sort);
-            foreach (var item in lists)
-            {
-                var task = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                if (task != null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{task.taskid}占用");
-                    continue;
-                }
-                var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id);
-                if (GlobalValues.GetSetting().IsHardWare)
-                {
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        continue;
-                    }
-                    var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, false, out object retvalue);
-                    if (action(tm, b, hostdevid.sysmaterialtype))
-                    {
-                        devid = item;
-                        code = tm?.code;
-                        break;
-                    }
-                }
-                else
-                {
-                    if (action(tm, false, hostdevid.sysmaterialtype))
-                    {
-                        devid = item;
-                        code = tm?.code;
-                        break;
-                    }
-                }
-            }
+            var devid = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devid);
             if (devid == null)
             {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适缓存架");
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的设备编号数据信息不存在！");
                 return;
             }
-            ActionTypeEnum actiontype = ActionTypeEnum.Action0;
-            int tasktype = 0;
-            int tasktype1 = 0;
-            string devidget = null;
-            string devidgetput = null;
-            string devidput = null;
-            //上料
-            if (hostTaskTypeEnum == HostTaskTypeEnum.One)
+            var tasktypeinfo = GlobalValues.GetData().FirstOrDefault<TaskTypeInfo>(x => x.tasktype == task.tasktype);
+            if (tasktypeinfo == null)
             {
-                actiontype = ActionTypeEnum.Action1;
-                tasktype = agvAreaTypeInfo.tasktype1;
-                devidget = devid.devid;
-                devidput = hostdevid.devid;
-            }
-            //下料
-            if (hostTaskTypeEnum == HostTaskTypeEnum.Two)
-            {
-                actiontype = ActionTypeEnum.Action2;
-                tasktype = agvAreaTypeInfo.tasktype2;
-                devidget = hostdevid.devid;
-                devidput = devid.devid;
-            }
-            //换料
-            if (hostTaskTypeEnum == HostTaskTypeEnum.Three)
-            {
-                actiontype = ActionTypeEnum.Action3;
-                tasktype = agvAreaTypeInfo.tasktype3;
-                tasktype1 = agvAreaTypeInfo.tasktype4;
-                devidget = devid.devid;
-                devidgetput = hostdevid.devid;
-                devidput = devid.devid;
-            }
-            string time = StringProcess.NowTime;
-            taskinfo.actiontype = (int)actiontype;
-            taskinfo.tasktype = tasktype;
-            taskinfo.tasktype1 = tasktype1;
-            taskinfo.devidget = devidget;
-            taskinfo.devidgetput = devidgetput;
-            taskinfo.devidput = devidput;
-            taskinfo.code = code;
-
-            hostdevid.remark = taskinfo.taskid;
-            devid.remark = taskinfo.taskid;
-            List<AgvLocationInfo> agvLocationInfos = new List<AgvLocationInfo>();
-            agvLocationInfos.Add(hostdevid);
-            agvLocationInfos.Add(devid);
-            GlobalValues.GetData().Updates<TaskInfo, AgvLocationInfo>(taskinfo, agvLocationInfos);
-        }
-        /// <summary>
-        /// 是否满料
-        /// </summary>
-        /// <param name="tm"></param>
-        /// <param name="readvalue"></param>
-        /// <returns></returns>
-        private bool IsFull(TaskMaterialInfo tm, bool? readvalue, string sysmaterialtype)
-        {
-            bool b = false;
-            if (GlobalValues.GetSetting().IsHardWare)
-            {
-                if (tm != null && tm.sysmaterialtype == sysmaterialtype && readvalue == true)
-                {
-                    b = true;
-                }
-            }
-            else
-            {
-                if (tm != null && tm.sysmaterialtype == sysmaterialtype)
-                {
-                    b = true;
-                }
-            }
-            return b;
-        }
-        /// <summary>
-        /// 是否无料
-        /// </summary>
-        /// <param name="tm"></param>
-        /// <param name="readvalue"></param>
-        /// <returns></returns>
-        private bool IsEmpty(TaskMaterialInfo tm, bool? readvalue, string sysmaterialtype)
-        {
-            bool b = false;
-            if (GlobalValues.GetSetting().IsHardWare)
-            {
-                if (tm == null && readvalue == false)
-                {
-                    b = true;
-                }
-            }
-            else
-            {
-
-                if (tm == null)
-                {
-                    b = true;
-                }
-            }
-            return b;
-        }
-        /// <summary>
-        /// 辊压上料口任务
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        private void AreaAutomaticTypeFive(AgvAreaTypeInfo agvAreaTypeInfo)
-        {
-            try
-            {
-                var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == agvAreaTypeInfo.areatype && x.isenable).OrderBy(x => x.sort);
-                foreach (var item in lists)
-                {
-                    var taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                    if (taskinfo != null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{taskinfo.taskid}占用");
-                        continue;
-                    }
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        continue;
-                    }
-                    object ovalue = (int)HostTaskTypeEnum.Zero;
-                    var b = GlobalValues.ProcessPoint(points[1], ReadOrWriteType.Read, ovalue, out object retvalue);
-                    if (b != false)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}当前点位状态：{retvalue}");
-                        continue;
-                    }
-                    taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.devid == item.devid && x.automatictype == agvAreaTypeInfo.automatictype);
-                    if (taskinfo == null)
-                    {
-                        string time = StringProcess.NowTime;
-                        taskinfo = new TaskInfo()
-                        {
-                            taskid = $"{item.devid}-{time}",
-                            automatictype = agvAreaTypeInfo.automatictype,
-                            maptype = agvAreaTypeInfo.maptype,
-                            areatype = agvAreaTypeInfo.areatype,
-                            devid = item.devid,
-                            createtime = time,
-                        };
-                        GlobalValues.GetData().Insert<TaskInfo>(taskinfo);
-                        continue;
-                    }
-                    else
-                    {
-                        if (taskinfo.tasktype > 0) continue;
-                    }
-                    var sysm = GlobalValues.GetData().FirstOrDefault<SysMaterialInfo>(x => x.materialtype == (int)MaterialTypeEnum.One);
-                    if (sysm == null)
-                    {
-                        GlobalValues.TaskRemark(taskinfo, $"系统物料类型未配置：{(int)MaterialTypeEnum.One}信息！");
-                        return;
-                    }
-                    string hosttasktype = $"{retvalue}";
-                    if (hosttasktype == $"{(int)GYHostTaskTypeEnum.Three}")
-                    {
-                        AreaAutomaticTypeFiveOne(agvAreaTypeInfo, item, taskinfo, sysm);
-                    }
-                    if (hosttasktype == $"{(int)GYHostTaskTypeEnum.Two}")
-                    {
-                        AreaAutomaticTypeFiveTwo(agvAreaTypeInfo, item, taskinfo, sysm);
-                    }
-                    if (hosttasktype == $"{(int)GYHostTaskTypeEnum.One}")
-                    {
-                        AreaAutomaticTypeFiveThree(agvAreaTypeInfo, item, taskinfo, sysm);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-AreaAutomaticTypeFive：{ex.Message}");
-            }
-        }
-        /// <summary>
-        /// 辊压上料口上满料
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="hostdevid"></param>
-        /// <param name="taskinfo"></param>
-        /// <param name="sysm"></param>
-        private void AreaAutomaticTypeFiveOne(AgvAreaTypeInfo agvAreaTypeInfo, AgvLocationInfo hostdevid, TaskInfo taskinfo, SysMaterialInfo sysm)
-        {
-            AgvLocationInfo devid = AreaAutomaticTypeFiveF(agvAreaTypeInfo, agvAreaTypeInfo.areatype1, hostdevid, sysm, out string code);
-            if (devid == null)
-            {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适取料缓存架");
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的任务类型数据信息不存在！");
                 return;
             }
-            string time = StringProcess.NowTime;
-            taskinfo.actiontype = (int)ActionTypeEnum.Action1;
-            taskinfo.tasktype = agvAreaTypeInfo.tasktype1;
-            taskinfo.devidget = devid.devid;
-            taskinfo.devidput = hostdevid.devid;
-            taskinfo.code = code;
-
-            hostdevid.remark = taskinfo.taskid;
-            devid.remark = taskinfo.taskid;
-            List<AgvLocationInfo> agvLocationInfos = new List<AgvLocationInfo>();
-            agvLocationInfos.Add(hostdevid);
-            agvLocationInfos.Add(devid);
-            GlobalValues.GetData().Updates<TaskInfo, AgvLocationInfo>(taskinfo, agvLocationInfos);
-        }
-
-        /// <summary>
-        /// 辊压上料口上空轴
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="hostdevid"></param>
-        /// <param name="taskinfo"></param>
-        /// <param name="sysm"></param>
-        private void AreaAutomaticTypeFiveTwo(AgvAreaTypeInfo agvAreaTypeInfo, AgvLocationInfo hostdevid, TaskInfo taskinfo, SysMaterialInfo sysm)
-        {
-            AgvLocationInfo devid = AreaAutomaticTypeFiveE(agvAreaTypeInfo, agvAreaTypeInfo.areatype2, sysm, out string code);
-            if (devid == null)
-            {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适放料缓存架");
-                return;
-            }
-            string time = StringProcess.NowTime;
-            taskinfo.actiontype = (int)ActionTypeEnum.Action2;
-            taskinfo.tasktype = agvAreaTypeInfo.tasktype2;
-            taskinfo.devidget = hostdevid.devid;
-            taskinfo.devidput = devid.devid;
-            taskinfo.code = code;
-
-            hostdevid.remark = taskinfo.taskid;
-            devid.remark = taskinfo.taskid;
-            List<AgvLocationInfo> agvLocationInfos = new List<AgvLocationInfo>();
-            agvLocationInfos.Add(hostdevid);
-            agvLocationInfos.Add(devid);
-            GlobalValues.GetData().Updates<TaskInfo, AgvLocationInfo>(taskinfo, agvLocationInfos);
-        }
-        /// <summary>
-        /// 辊压上料口换料
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="hostdevid"></param>
-        /// <param name="taskinfo"></param>
-        /// <param name="sysm"></param>
-        private void AreaAutomaticTypeFiveThree(AgvAreaTypeInfo agvAreaTypeInfo, AgvLocationInfo hostdevid, TaskInfo taskinfo, SysMaterialInfo sysm)
-        {
-            AgvLocationInfo devidget = AreaAutomaticTypeFiveF (agvAreaTypeInfo, agvAreaTypeInfo.areatype1, hostdevid, sysm, out string code1);
+            var devidget = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidget && x.station != 0);
             if (devidget == null)
             {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适取料缓存架");
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1信息不存在/满料站点为0！");
                 return;
             }
-
-            AgvLocationInfo  devidput = AreaAutomaticTypeFiveE(agvAreaTypeInfo, agvAreaTypeInfo.areatype2, sysm, out string code);
+            var devidput = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidput && x.station != 0);
             if (devidput == null)
             {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适放料缓存架");
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2信息不存在/满料站点为0！");
                 return;
             }
-
-            string time = StringProcess.NowTime;
-            taskinfo.actiontype = (int)ActionTypeEnum.Action3;
-            taskinfo.tasktype = agvAreaTypeInfo.tasktype3;
-            taskinfo.tasktype1 = agvAreaTypeInfo.tasktype4;
-            taskinfo.devidget = devidget.devid;
-            taskinfo.devidgetput = hostdevid.devid;
-            taskinfo.devidput = devidput.devid;
-            taskinfo.code = code;
-
-            hostdevid.remark = taskinfo.taskid;
-            devidget.remark = taskinfo.taskid;
-            devidput.remark = taskinfo.taskid;
-            List<AgvLocationInfo> agvLocationInfos = new List<AgvLocationInfo>();
-            agvLocationInfos.Add(hostdevid);
-            agvLocationInfos.Add(devidget);
-            agvLocationInfos.Add(devidput);
-            GlobalValues.GetData().Updates<TaskInfo, AgvLocationInfo>(taskinfo, agvLocationInfos);
-        }
-        /// <summary>
-        /// 取满料位置
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="areatype"></param>
-        /// <param name="sysm"></param>
-        /// <param name="code"></param>
-        /// <returns></returns>
-        private AgvLocationInfo AreaAutomaticTypeFiveF(AgvAreaTypeInfo agvAreaTypeInfo, int areatype, AgvLocationInfo hostdevid , SysMaterialInfo sysm, out string code)
-        {
-            AgvLocationInfo devid = null;
-            code = null;
-            string time = null;
-            var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == areatype && x.isenable).OrderBy(x => x.sort);
-            foreach (var item in lists)
+            var stationget = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidget.station);
+            if (stationget == null)
             {
-                var task = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                if (task != null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{task.taskid}占用");
-                    continue;
-                }
-                var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id);
-                if (GlobalValues.GetSetting().IsHardWare)
-                {
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        continue;
-                    }
-                    var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, false, out object retvalue);
-                    if (tm != null&&tm.sysmaterialtype== hostdevid.sysmaterialtype && b == true)
-                    {
-                        if (devid == null)
-                        {
-                            devid = item;
-                            code = tm?.code;
-                        }
-                        else
-                        {
-                            if(!StringProcess.RetNowTime(time,tm?.createtime))
-                            {
-                                devid = item;
-                                code = tm?.code;
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    if (tm != null && tm.sysmaterialtype == hostdevid.sysmaterialtype)
-                    {
-                        if (devid == null)
-                        {
-                            devid = item;
-                            code = tm?.code;
-                        }
-                        else
-                        {
-                            if (!StringProcess.RetNowTime(time, tm?.createtime))
-                            {
-                                devid = item;
-                                code = tm?.code;
-                            }
-                        }
-                    }
-                }
-            }
-            return devid;
-        }
-        /// <summary>
-        /// 放空轴位置
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="areatype"></param>
-        /// <param name="sysm"></param>
-        /// <param name="code"></param>
-        /// <returns></returns>
-        private AgvLocationInfo AreaAutomaticTypeFiveE(AgvAreaTypeInfo agvAreaTypeInfo, int areatype, SysMaterialInfo sysm, out string code)
-        {
-            AgvLocationInfo devid = null;
-            code = null;
-            var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == areatype && x.isenable).OrderBy(x => x.sort);
-            foreach (var item in lists)
-            {
-                var task = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                if (task != null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{task.taskid}占用");
-                    break;
-                }
-                var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id);
-                if (GlobalValues.GetSetting().IsHardWare)
-                {
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        break;
-                    }
-                    var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, true, out object retvalue);
-                    if (tm == null && b == true)
-                    {
-                        devid = item;
-                        code = tm?.code;
-                    }
-                    else
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid} 数据异常！");
-                        break;
-                    }
-                }
-                else
-                {
-                    if (tm == null)
-                    {
-                        devid = item;
-                        code = tm?.code;
-                    }
-                    else
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid} 数据异常！");
-                        break;
-                    }
-                }
-            }
-            return devid;
-        }
-        /// <summary>
-        /// 涂布下料口任务
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        private void AreaAutomaticTypeFour(AgvAreaTypeInfo agvAreaTypeInfo)
-        {
-            try
-            {
-                var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == agvAreaTypeInfo.areatype && x.isenable).OrderBy(x => x.sort);
-                foreach (var item in lists)
-                {
-                    var taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                    if (taskinfo != null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{taskinfo.taskid}占用");
-                        continue;
-                    }
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        continue;
-                    }
-                    object ovalue = (int)HostTaskTypeEnum.Zero;
-                    var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, ovalue, out object retvalue);
-                    if (b != false)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}当前点位状态：{retvalue}");
-                        continue;
-                    }
-                    taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.devid == item.devid);
-                    if (taskinfo == null)
-                    {
-                        string time = StringProcess.NowTime;
-                        taskinfo = new TaskInfo()
-                        {
-                            taskid = $"{item.devid}-{time}",
-                            automatictype = agvAreaTypeInfo.automatictype,
-                            maptype = agvAreaTypeInfo.maptype,
-                            areatype = agvAreaTypeInfo.areatype,
-                            devid = item.devid,
-                            createtime = time,
-                        };
-                        GlobalValues.GetData().Insert<TaskInfo>(taskinfo);
-                        continue;
-                    }
-                    else
-                    {
-                        if (taskinfo.tasktype > 0) continue;
-                    }
-                    var sysm = GlobalValues.GetData().FirstOrDefault<SysMaterialInfo>(x => x.materialtype == (int)MaterialTypeEnum.One);
-                    if (sysm == null)
-                    {
-                        GlobalValues.TaskRemark(taskinfo, $"系统物料类型未配置：{(int)MaterialTypeEnum.One}信息！");
-                        return;
-                    }
-                    string hosttasktype = $"{retvalue}";
-                    if (hosttasktype == $"{(int)HostTaskTypeEnum.One}")
-                    {
-                        AreaAutomaticTypeFourOne(agvAreaTypeInfo, item,taskinfo, sysm);
-                    }
-                    if (hosttasktype == $"{(int)HostTaskTypeEnum.Two}")
-                    {
-                        AreaAutomaticTypeFourTwo(agvAreaTypeInfo, item,taskinfo, sysm);
-                    }
-                    if (hosttasktype == $"{(int)HostTaskTypeEnum.Three}")
-                    {
-                        AreaAutomaticTypeFourThree(agvAreaTypeInfo, item,taskinfo, sysm);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-AreaAutomaticTypeThree：{ex.Message}");
-            }
-        }
-        /// <summary>
-        /// 涂布下料口找空轴
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="hostdevid"></param>
-        /// <param name="hostTaskTypeEnum"></param>
-        /// <param name="action"></param>
-        private void AreaAutomaticTypeFourOne(AgvAreaTypeInfo agvAreaTypeInfo, AgvLocationInfo hostdevid, TaskInfo taskinfo,SysMaterialInfo sysm)
-        {
-            AgvLocationInfo devid = AreaAutomaticTypeFourE(agvAreaTypeInfo, agvAreaTypeInfo.areatype2,sysm,out string code);
-            if (devid == null)
-            {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适取料缓存架");
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1的满料站点信息不存在！");
                 return;
             }
-
-            string time = StringProcess.NowTime;
-            taskinfo.actiontype = (int)ActionTypeEnum.Action2;
-            taskinfo.tasktype = agvAreaTypeInfo.tasktype2;
-            taskinfo.devidget = devid.devid;
-            taskinfo.devidput = hostdevid.devid;
-            taskinfo.code = code;
-
-            hostdevid.remark = taskinfo.taskid;
-            devid.remark = taskinfo.taskid;
-            List<AgvLocationInfo> agvLocationInfos = new List<AgvLocationInfo>();
-            agvLocationInfos.Add(hostdevid);
-            agvLocationInfos.Add(devid);
-            GlobalValues.GetData().Updates<TaskInfo, AgvLocationInfo>(taskinfo, agvLocationInfos);
-        }
-        /// <summary>
-        /// 取空轴位置
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="areatype"></param>
-        /// <param name="sysm"></param>
-        /// <param name="code"></param>
-        /// <returns></returns>
-        private AgvLocationInfo AreaAutomaticTypeFourE(AgvAreaTypeInfo agvAreaTypeInfo,int areatype, SysMaterialInfo sysm,out string code)
-        {
-            AgvLocationInfo devid = null;
-            code = null;
-            var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == areatype && x.isenable).OrderBy(x => x.sort);
-            foreach (var item in lists)
+            var stationput = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidput.station);
+            if (stationput == null)
             {
-                var task = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                if (task != null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{task.taskid}占用");
-                    break;
-                }
-                var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id);
-                if (GlobalValues.GetSetting().IsHardWare)
-                {
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        break;
-                    }
-                    var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, false, out object retvalue);
-                    if (tm != null && tm.sysmaterialtype == sysm.sysmaterialtype && b == true)
-                    {
-                        devid = item;
-                        code = tm?.code;
-                        break;
-                    }
-                    else
-                    {
-                        if (tm == null && b == false)
-                        {
-                            continue;
-                        }
-                        else
-                        {
-                            LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid} 数据异常！");
-                            break;
-                        }
-                    }
-
-                }
-                else
-                {
-                    if (tm != null && tm.sysmaterialtype == sysm.sysmaterialtype)
-                    {
-                        devid = item;
-                        code = tm?.code;
-                        break;
-                    }
-                    else
-                    {
-                        if (tm == null)
-                        {
-                            continue;
-                        }
-                        else
-                        {
-                            LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid} 数据异常！");
-                            break;
-                        }
-                    }
-                }
-            }
-            return devid;
-        }
-        /// <summary>
-        /// 放满料位置
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="areatype"></param>
-        /// <param name="sysm"></param>
-        /// <param name="code"></param>
-        /// <returns></returns>
-        private AgvLocationInfo AreaAutomaticTypeFourF(AgvAreaTypeInfo agvAreaTypeInfo, int areatype, AgvLocationInfo hostdevid, SysMaterialInfo sysm, out string code)
-        {
-            AgvLocationInfo devid = null;
-            code = null;
-            var lists = GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype == areatype&&x.sysmaterialtype== hostdevid.sysmaterialtype && x.isenable).OrderBy(x => x.sort);
-            foreach (var item in lists)
-            {
-                var task = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                if (task != null)
-                {
-                    LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}已被任务号：{task.taskid}占用");
-                    continue;
-                }
-                var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id);
-                if (GlobalValues.GetSetting().IsHardWare)
-                {
-                    var points = GlobalValues.GetPoints(item);
-                    if (points == null)
-                    {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                        continue;
-                    }
-                    var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, true, out object retvalue);
-                    if (tm == null && b == true)
-                    {
-                        devid = item;
-                        code = tm?.code;
-                        break;
-                    }
-                }
-                else
-                {
-                    if (tm == null)
-                    {
-                        devid = item;
-                        code = tm?.code;
-                        break;
-                    }
-                }
-            }
-            return devid;
-        }
-        /// <summary>
-        /// 涂布下料口下满料
-        /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="hostdevid"></param>
-        /// <param name="taskinfo"></param>
-        /// <param name="sysm"></param>
-        private void AreaAutomaticTypeFourTwo(AgvAreaTypeInfo agvAreaTypeInfo, AgvLocationInfo hostdevid, TaskInfo taskinfo, SysMaterialInfo sysm)
-        {
-            AgvLocationInfo devid = AreaAutomaticTypeFourF(agvAreaTypeInfo, agvAreaTypeInfo.areatype1, hostdevid,sysm, out string code);
-            if (devid == null)
-            {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适放料缓存架");
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2的满料站点信息不存在！");
                 return;
             }
-            string time = StringProcess.NowTime;
-            TaskMaterialInfo taskMaterialInfo = new TaskMaterialInfo()
+            var taskActionDetailInfos = GlobalValues.GetData().Query<TaskActionDetailInfo>(x => x.taskid == task.taskid);
+            bool b = GlobalValues.GetData().Delete<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b)
             {
-                code=time,
-                sysmaterialtype=hostdevid.sysmaterialtype,
-                createtime=time,
-            };
-            taskinfo.actiontype = (int)ActionTypeEnum.Action1;
-            taskinfo.tasktype = agvAreaTypeInfo.tasktype1;
-            taskinfo.devidget = hostdevid.devid;
-            taskinfo.devidput = devid.devid;
-            taskinfo.code = taskMaterialInfo.code;
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 删除站点动作信息失败！");
+                return;
+            }
+            GlobalValues.TaskRemark(task, $"ok");
 
-            hostdevid.remark = taskinfo.taskid;
-            devid.remark = taskinfo.taskid;
-            List<AgvLocationInfo> agvLocationInfos = new List<AgvLocationInfo>();
-            agvLocationInfos.Add(hostdevid);
-            agvLocationInfos.Add(devid);
-            GlobalValues.GetData().UpdatesAdd<TaskInfo, AgvLocationInfo, TaskMaterialInfo>(taskinfo, agvLocationInfos, taskMaterialInfo);
+            CommonTaskActionDetailInfos_kt(task, stationget, stationput, devidget, devidput, tasktypeinfo, devid);
         }
         /// <summary>
-        /// 涂布下料口换料
+        /// 室外AGV空托入库
         /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        /// <param name="hostdevid"></param>
-        /// <param name="taskinfo"></param>
-        /// <param name="sysm"></param>
-        private void AreaAutomaticTypeFourThree(AgvAreaTypeInfo agvAreaTypeInfo, AgvLocationInfo hostdevid, TaskInfo taskinfo, SysMaterialInfo sysm)
+        /// <param name="task"></param>
+        /// <param name="stationget"></param>
+        /// <param name="stationput"></param>
+        /// <param name="devidget"></param>
+        /// <param name="devidput"></param>
+        /// <param name="taskTypeInfo"></param>
+        /// <param name="devid"></param>
+        private void CommonTaskActionDetailInfos_kt(TaskInfo task, AgvStationInfo stationget, AgvStationInfo stationput, AgvLocationInfo devidget, AgvLocationInfo devidput, TaskTypeInfo taskTypeInfo, AgvLocationInfo devid)
         {
-            AgvLocationInfo devidget = AreaAutomaticTypeFourE(agvAreaTypeInfo, agvAreaTypeInfo.areatype2, sysm, out string code1);
-            if (devidget == null)
-            {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适取料缓存架");
-                return;
-            }
+            List<TaskActionDetailInfo> taskActionDetailInfos = new List<TaskActionDetailInfo>();
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.frontsite, taskTypeInfo.getforntaction, taskTypeInfo.isplace1, taskActionDetailInfos, devidget.minheight, 0);
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.station, taskTypeInfo.gettargetaction, taskTypeInfo.isplace2, taskActionDetailInfos, devidget.maxheight, devidget.minheight);
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.backsite, taskTypeInfo.getrearaction, taskTypeInfo.isplace3, taskActionDetailInfos, devidget.endheight);
+            CreateTaskActionDetailInfo(task.taskid, stationget.finalsite, taskActionDetailInfos);
 
-            AgvLocationInfo devidput = AreaAutomaticTypeFourF(agvAreaTypeInfo, agvAreaTypeInfo.areatype1, hostdevid, sysm, out string code);
-            if (devidput == null)
-            {
-                GlobalValues.TaskRemark(taskinfo, $"未找到合适放料缓存架");
-                return;
-            }
-            string time = StringProcess.NowTime;
-            TaskMaterialInfo taskMaterialInfo = new TaskMaterialInfo()
-            {
-                code = time,
-                sysmaterialtype = hostdevid.sysmaterialtype,
-                createtime = time,
-            };
             
-            taskinfo.actiontype = (int)ActionTypeEnum.Action4;
-            taskinfo.tasktype = agvAreaTypeInfo.tasktype5;
-            taskinfo.tasktype1 = agvAreaTypeInfo.tasktype6;
-            taskinfo.devidget = devidget.devid;
-            taskinfo.devidgetput = hostdevid.devid;
-            taskinfo.devidput = devidput.devid;
-            taskinfo.code = taskMaterialInfo.code;
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.frontsite, taskTypeInfo.putforntaction, taskTypeInfo.isplace4, taskActionDetailInfos, devidput.maxheight, 0);
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.station, taskTypeInfo.puttargetaction, taskTypeInfo.isplace5, taskActionDetailInfos, devidput.minheight, devidput.maxheight);
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.backsite, taskTypeInfo.putrearaction, taskTypeInfo.isplace6, taskActionDetailInfos, devidput.endheight);
+            CreateTaskActionDetailInfo(task.taskid, stationput.finalsite, taskActionDetailInfos);
 
-            hostdevid.remark = taskinfo.taskid;
-            devidget.remark = taskinfo.taskid;
-            devidput.remark = taskinfo.taskid;
-            List<AgvLocationInfo> agvLocationInfos = new List<AgvLocationInfo>();
-            agvLocationInfos.Add(hostdevid);
-            agvLocationInfos.Add(devidget);
-            agvLocationInfos.Add(devidput);
-            GlobalValues.GetData().UpdatesAdd<TaskInfo, AgvLocationInfo, TaskMaterialInfo>(taskinfo, agvLocationInfos, taskMaterialInfo);
+            if (taskActionDetailInfos.Count == 0)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 根据任务类型生产动作数为0！");
+            }
+            int index = 1;
+            foreach (var item in taskActionDetailInfos)
+            {
+                item.index = index;
+                index++;
+            }
+            bool b = GlobalValues.GetData().Insert<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b) return;
+            task.areatype = devid.areatype;
+            task.stationget = stationget.station;
+            task.stationput = stationput.station;
+            task.isissued = true;
+            GlobalValues.GetData().Update<TaskInfo>(task);
+        }
+
+
+        /// <summary>
+        /// 正常取放任务解析-取满放满
+        /// </summary>
+        /// <param name="task"></param>
+        private void CommonTaskDetection01(TaskInfo task)
+        {
+            var devid = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devid);
+            if (devid == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的设备编号数据信息不存在！");
+                return;
+            }
+            var tasktypeinfo = GlobalValues.GetData().FirstOrDefault<TaskTypeInfo>(x => x.tasktype == task.tasktype);
+            if (tasktypeinfo == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的任务类型数据信息不存在！");
+                return;
+            }
+            var devidget = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidget && x.station != 0);
+            if (devidget == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1信息不存在/满料站点为0！");
+                return;
+            }
+            var devidput = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidput && x.station != 0);
+            if (devidput == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2信息不存在/满料站点为0！");
+                return;
+            }
+            var stationget = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidget.station);
+            if (stationget == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1的满料站点信息不存在！");
+                return;
+            }
+            var stationput = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidput.station);
+            if (stationput == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2的满料站点信息不存在！");
+                return;
+            }
+            var taskActionDetailInfos = GlobalValues.GetData().Query<TaskActionDetailInfo>(x => x.taskid == task.taskid);
+            bool b = GlobalValues.GetData().Delete<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 删除站点动作信息失败！");
+                return;
+            }
+            GlobalValues.TaskRemark(task, $"ok");
+
+            CommonTaskActionDetailInfos(task, stationget, stationput, devidget, devidput, tasktypeinfo, devid);
+        }
+        /// <summary>
+        /// 正常取放任务解析-取空放空
+        /// </summary>
+        /// <param name="task"></param>
+        private void CommonTaskDetection02(TaskInfo task)
+        {
+            var devid = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devid);
+            if (devid == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的设备编号数据信息不存在！");
+                return;
+            }
+            var tasktypeinfo = GlobalValues.GetData().FirstOrDefault<TaskTypeInfo>(x => x.tasktype == task.tasktype);
+            if (tasktypeinfo == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的任务类型数据信息不存在！");
+                return;
+            }
+            var devidget = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidget && x.station1 != 0);
+            if (devidget == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1信息不存在/空轴站点为0！");
+                return;
+            }
+            var devidput = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidput && x.station1 != 0);
+            if (devidput == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2信息不存在/空轴站点为0！");
+                return;
+            }
+            var stationget = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidget.station1);
+            if (stationget == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1的空轴站点信息不存在！");
+                return;
+            }
+            var stationput = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidput.station1);
+            if (stationput == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2的空轴站点信息不存在！");
+                return;
+            }
+            var taskActionDetailInfos = GlobalValues.GetData().Query<TaskActionDetailInfo>(x => x.taskid == task.taskid);
+            bool b = GlobalValues.GetData().Delete<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 删除站点动作信息失败！");
+                return;
+            }
+            CommonTaskActionDetailInfos(task, stationget, stationput, devidget, devidput, tasktypeinfo, devid);
+        }
+        private void CommonTaskActionDetailInfos(TaskInfo task, AgvStationInfo stationget, AgvStationInfo stationput, AgvLocationInfo devidget, AgvLocationInfo devidput, TaskTypeInfo taskTypeInfo, AgvLocationInfo devid)
+        {
+            List<TaskActionDetailInfo> taskActionDetailInfos = new List<TaskActionDetailInfo>();
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.frontsite, taskTypeInfo.getforntaction, taskTypeInfo.isplace1, taskActionDetailInfos, devidget.minheight, 0);
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.station, taskTypeInfo.gettargetaction, taskTypeInfo.isplace2, taskActionDetailInfos, devidget.maxheight, devidget.minheight);
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.backsite, taskTypeInfo.getrearaction, taskTypeInfo.isplace3, taskActionDetailInfos, devidget.endheight);
+            CreateTaskActionDetailInfo(task.taskid, stationget.finalsite, taskActionDetailInfos);
+
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.frontsite, taskTypeInfo.putforntaction, taskTypeInfo.isplace4, taskActionDetailInfos, devidput.maxheight, 0);
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.station, taskTypeInfo.puttargetaction, taskTypeInfo.isplace5, taskActionDetailInfos, devidput.minheight, devidput.maxheight);
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.backsite, taskTypeInfo.putrearaction, taskTypeInfo.isplace6, taskActionDetailInfos, devidput.endheight);
+            CreateTaskActionDetailInfo(task.taskid, stationput.finalsite, taskActionDetailInfos); 
+            if (taskActionDetailInfos.Count == 0)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 根据任务类型生产动作数为0！");
+            }
+            int index = 1;
+            foreach (var item in taskActionDetailInfos)
+            {
+                item.index = index;
+                index++;
+            }
+            bool b = GlobalValues.GetData().Insert<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b) return;
+            task.areatype = devid.areatype;
+            task.stationget = stationget.station;
+            task.stationput = stationput.station;
+            task.isissued = true;
+            GlobalValues.GetData().Update<TaskInfo>(task);
         }
 
         /// <summary>
-        /// 辊压下料小极卷库或输送线取空托盘
+        /// 室外车满托
         /// </summary>
-        /// <param name="agvAreaTypeInfo"></param>
-        private void AreaAutomaticTypeSeven(AgvAreaTypeInfo agvAreaTypeInfo)
+        /// <param name="task"></param>
+        private void CommonTaskDetection10(TaskInfo task)
         {
-            try
+            var devid = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devid);
+            if (devid == null)
             {
-                var lists= GlobalValues.GetData().Query<AgvLocationInfo>(x => x.areatype== agvAreaTypeInfo.areatype && x.isenable);
-                foreach (var item in lists)
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的设备编号数据信息不存在！");
+                return;
+            }
+            var tasktypeinfo = GlobalValues.GetData().FirstOrDefault<TaskTypeInfo>(x => x.tasktype == task.tasktype);
+            if (tasktypeinfo == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的任务类型数据信息不存在！");
+                return;
+            }
+            var devidget = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidget && x.station != 0);
+            if (devidget == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1信息不存在/满料站点为0！");
+                return;
+            }
+            var devidput = GlobalValues.GetData().FirstOrDefault<AgvLocationInfo>(x => x.devid == task.devidput && x.station != 0);
+            if (devidput == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2信息不存在/满料站点为0！");
+                return;
+            }
+            var stationget = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidget.station);
+            if (stationget == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备1的满料站点信息不存在！");
+                return;
+            }
+            var stationput = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == devidput.station);
+            if (stationput == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标设备2的满料站点信息不存在！");
+                return;
+            }
+            var taskActionDetailInfos = GlobalValues.GetData().Query<TaskActionDetailInfo>(x => x.taskid == task.taskid);
+            bool b = GlobalValues.GetData().Delete<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 删除站点动作信息失败！");
+                return;
+            }
+            GlobalValues.TaskRemark(task, $"ok");
+
+            CommonTaskActionDetailInfos10(task, stationget, stationput, devidget, devidput, tasktypeinfo, devid);
+        }
+        //室外车
+        private void CommonTaskActionDetailInfos10(TaskInfo task, AgvStationInfo stationget, AgvStationInfo stationput, AgvLocationInfo devidget, AgvLocationInfo devidput, TaskTypeInfo taskTypeInfo, AgvLocationInfo devid)
+        {
+            List<TaskActionDetailInfo> taskActionDetailInfos = new List<TaskActionDetailInfo>();
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.station, taskTypeInfo.getforntaction, taskTypeInfo.isplace1, taskActionDetailInfos, devidget.minheight, 0);
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.station, taskTypeInfo.gettargetaction, taskTypeInfo.isplace2, taskActionDetailInfos, devidget.maxheight, devidget.minheight);
+            CreateTaskActionDetailInfo(task.taskid, devidget.devid, stationget.station, taskTypeInfo.getrearaction, taskTypeInfo.isplace3, taskActionDetailInfos, devidget.endheight);
+            CreateTaskActionDetailInfo(task.taskid, stationget.finalsite, taskActionDetailInfos);
+
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.availableint1, taskTypeInfo.putforntforntaction, true, taskActionDetailInfos, 0, 0);//碳化中转点1
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.availableint2, taskTypeInfo.putforntforntaction, true, taskActionDetailInfos, 0, 0);//碳化中转点2
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.availableint3, taskTypeInfo.putforntforntaction, true, taskActionDetailInfos, 0, 0);//碳化中转点3
+
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.station, taskTypeInfo.putforntaction, taskTypeInfo.isplace4, taskActionDetailInfos, devidput.maxheight, 0);
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.station, taskTypeInfo.puttargetaction, taskTypeInfo.isplace5, taskActionDetailInfos, devidput.minheight, devidput.maxheight);
+            CreateTaskActionDetailInfo(task.taskid, devidput.devid, stationput.station, taskTypeInfo.putrearaction, taskTypeInfo.isplace6, taskActionDetailInfos, devidput.endheight);
+            CreateTaskActionDetailInfo(task.taskid, stationput.finalsite, taskActionDetailInfos);
+
+            if (taskActionDetailInfos.Count == 0)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 根据任务类型生产动作数为0！");
+            }
+            int index = 1;
+            foreach (var item in taskActionDetailInfos)
+            {
+                item.index = index;
+                index++;
+            }
+            bool b = GlobalValues.GetData().Insert<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b) return;
+            task.areatype = devid.areatype;
+            task.stationget = stationget.station;
+            task.stationput = stationput.station;
+            task.isissued = true;
+            GlobalValues.GetData().Update<TaskInfo>(task);
+        }
+
+        /// <summary>
+        /// 休息/充电站任务解析
+        /// </summary>
+        /// <param name="task"></param>
+        private void ChargeOrRestDetailInfo(TaskInfo task)
+        {
+            if (task.stationget == 0)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标站点1为0！");
+                return;
+            }
+            var tasktypeinfo = GlobalValues.GetData().FirstOrDefault<TaskTypeInfo>(x => x.tasktype == task.tasktype);
+            if (tasktypeinfo == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务类型数据信息不存在！");
+                return;
+            }
+            var stationget = GlobalValues.GetAgvStationInfos().FirstOrDefault(x => x.station == task.stationget);
+            if (stationget == null)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 的目标站点1为0！");
+                return;
+            }
+            var taskActionDetailInfos = GlobalValues.GetData().Query<TaskActionDetailInfo>(x => x.taskid == task.taskid);
+            bool b = GlobalValues.GetData().Delete<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 删除站点动作信息失败！");
+                return;
+            }
+            CommonTaskActionDetailInfos(task, stationget, tasktypeinfo);
+        }
+        private void CommonTaskActionDetailInfos(TaskInfo task, AgvStationInfo stationget, TaskTypeInfo taskTypeInfo)
+        {
+            List<TaskActionDetailInfo> taskActionDetailInfos = new List<TaskActionDetailInfo>();
+            CreateTaskActionDetailInfo(task.taskid, task.devid, stationget.frontsite, taskTypeInfo.getforntaction, taskTypeInfo.isplace1, taskActionDetailInfos, 0, 0);
+            CreateTaskActionDetailInfo(task.taskid, task.devid, stationget.station, taskTypeInfo.gettargetaction, taskTypeInfo.isplace2, taskActionDetailInfos, 0, 0);
+            CreateTaskActionDetailInfo(task.taskid, task.devid, stationget.backsite, taskTypeInfo.getrearaction, taskTypeInfo.isplace3, taskActionDetailInfos, 0);
+            CreateTaskActionDetailInfo(task.taskid, stationget.finalsite, taskActionDetailInfos);
+
+            if (taskActionDetailInfos.Count == 0)
+            {
+                GlobalValues.TaskRemark(task, $"任务号：{task.taskid} 根据任务类型生产动作数为0！");
+            }
+            int index = 1;
+            foreach (var item in taskActionDetailInfos)
+            {
+                item.index = index;
+                index++;
+            }
+            bool b = GlobalValues.GetData().Insert<TaskActionDetailInfo>(taskActionDetailInfos);
+            if (!b) return;
+            task.isissued = true;
+            GlobalValues.GetData().Update<TaskInfo>(task);
+        }
+        private void CreateTaskActionDetailInfo(string taskid, string devid, int station, string actions, bool isplace, List<TaskActionDetailInfo> taskActionDetailInfos, decimal height = 0, decimal frontheight = 0)
+        {
+            if (station == 0) return;
+            string[] lists = StringProcess.Split(actions);
+            foreach (var list in lists)
+            {
+                if (int.TryParse(list, out int result))
                 {
-                  
-                    var tm = GlobalValues.GetData().FirstOrDefault<TaskMaterialInfo>(x => x.agvlocationinfoid == item.id);
-                    if (tm != null)
+                    TaskActionDetailInfo taskActionDetailInfo = new TaskActionDetailInfo()
                     {
-                        LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}存在物料信息");
-                        continue;
-                    }
-                    if (GlobalValues.GetSetting().IsHardWare)
-                    {
-                        var points = GlobalValues.GetPoints(item);
-                        if (points == null)
-                        {
-                            LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}点位信息出现错误");
-                            continue;
-                        }
-                        bool ovalue = false;
-                        var b = GlobalValues.ProcessPoint(points[0], ReadOrWriteType.Read, ovalue, out object retvalue);
-                        if (b != true)
-                        {
-                            LogClass.PushRecord($"区域：{agvAreaTypeInfo.remark}-设备：{item.devid}当前点位状态：{retvalue}");
-                            continue;
-                        }
-                    }
-                    var taskinfo = GlobalValues.GetData().FirstOrDefault<TaskInfo>(x => x.taskid == item.remark);
-                    if (taskinfo == null)
-                    {
-                        string time = StringProcess.NowTime;
-                        taskinfo = new TaskInfo()
-                        {
-                            taskid = $"{item.devid}-{time}",
-                            automatictype = agvAreaTypeInfo.automatictype,
-                            actiontype = (int)ActionTypeEnum.Action2,
-                            maptype = agvAreaTypeInfo.maptype,
-                            areatype = agvAreaTypeInfo.areatype,
-                            devid = item.devid,
-                            createtime = time,
-                        };
-                        item.remark = taskinfo.taskid;
-                        GlobalValues.GetData().UpdateAdd<AgvLocationInfo,TaskInfo>(item,taskinfo);
-                        continue;
-                    }
-                    else
-                    {
-                        if (taskinfo.tasktype > 0) continue;
-                    }
-                    if (taskinfo.isapply) continue;
-                    var sysm = GlobalValues.GetData().FirstOrDefault<SysMaterialInfo>(x => x.materialtype == (int)MaterialTypeEnum.One);
-                    if (sysm == null)
-                    {
-                        GlobalValues.TaskRemark(taskinfo, $"未找到系统配置物料类型：{(int)MaterialTypeEnum.One}数据！");
-                        return;
-                    }
-                    RequestInOutClass requestInOutClass = new RequestInOutClass()
-                    {
-                        floor = agvAreaTypeInfo.reqsource,
-                        yinyang = agvAreaTypeInfo.warehouse,
-                        inout = (int)WMSInOut.Two,
-                        taskid = taskinfo.taskid,
-                        materialtype = sysm.sysmaterialtype,
-                        materialname = sysm.sysmaterialtype,
+                        taskid = taskid,
+                        devid = devid,
+                        station = station,
+                        action = result,
+                        frontheight = frontheight,
+                        height = height,
+                        isplace = isplace,
+                        //createtime = StringProcess.NowTime,
+                        createtime = StringProcess.NowTime3,
+
                     };
-                    string msg = null;
-                    var isture = GlobalValues.GetInterfaceUseClass().WritePostOrGet(true, (int)InterfaceEnum.WMSRequestInOut, requestInOutClass, ref msg);
-                    if (isture)
+                    taskActionDetailInfos.Add(taskActionDetailInfo);
+                }
+            }
+        }
+        private void CreateTaskActionDetailInfo(string taskid, int station, List<TaskActionDetailInfo> taskActionDetailInfos)
+        {
+            if (station == 0) return;
+            TaskActionDetailInfo taskActionDetailInfo = new TaskActionDetailInfo()
+            {
+                taskid = taskid,
+                station = station,
+                //createtime = StringProcess.NowTime,
+                createtime = StringProcess.NowTime3,
+            };
+            taskActionDetailInfos.Add(taskActionDetailInfo);
+        }
+
+
+        /// <summary>
+        /// 日志处理
+        /// </summary>
+        private void TaskLogProcessing()
+        {
+            var address = GlobalValues.GetData().FirstOrDefault<SysAddressInfo>(x => x.addresstype == (int)InterfaceEnum.TaskLogUpload && x.isenable);
+            if (address == null) return;
+            var tasklogs = GlobalValues.GetData().Query<TaskLogInfo>(x => (x.ispickcomplete && !x.ispickup) || (x.isputcomplete && !x.isputup) || (x.isdelete && !x.isdeleteup));
+            string message = null;
+            bool b = false;
+            foreach (var tasklog in tasklogs)
+            {
+                b = false;
+                try
+                {
+                    TaskLogClass taskLogClass = new TaskLogClass();
+                    taskLogClass.taskid = tasklog.taskid;
+                    //取料完成,不对接wms
+                    if (tasklog.ispickcomplete && !tasklog.ispickup)
                     {
-                        ResultClass resultClass = JsonConvert.DeserializeObject<ResultClass>(msg);
-                        if (resultClass.code)
+                        tasklog.ispickup = true;
+                        tasklog.ispickuptime = StringProcess.NowTime3;
+
+                        //if (address == null || string.IsNullOrEmpty(address.address))
+                        //{
+                        //    tasklog.ispickup = true;
+                        //    tasklog.ispickuptime = StringProcess.NowTime;
+                        //}
+                        //else
+                        //{
+                        //    taskLogClass.taskstate = (int)SchTaskState.CompleteReclaim;
+                        //    b = GlobalValues.TaskLogUpload(address.address, taskLogClass, ref message);
+                        //    if (b)
+                        //    {
+                        //        tasklog.ispickup = true;
+                        //        tasklog.ispickuptime = StringProcess.NowTime;
+                        //    }
+                        //    else
+                        //    {
+                        //        return;
+                        //    }
+                        //}
+                    }
+                    //放料完成,不对接wms
+                    if (tasklog.isputcomplete && !tasklog.isputup)
+                    {
+                        tasklog.isputup = true;
+                        tasklog.isputuptime = StringProcess.NowTime3;
+                        //if (address == null || string.IsNullOrEmpty(address.address))
+                        //{
+                        //    tasklog.isputup = true;
+                        //    tasklog.isputuptime = StringProcess.NowTime;
+                        //}
+                        //else
+                        //{
+                        //    taskLogClass.taskstate = (int)SchTaskState.FinishTask;
+                        //    b = GlobalValues.TaskLogUpload(address.address, taskLogClass, ref message);
+                        //    if (b)
+                        //    {
+                        //        tasklog.isputup = true;
+                        //        tasklog.isputuptime = StringProcess.NowTime;
+                        //    }
+                        //    else
+                        //    {
+                        //        return;
+                        //    }
+                        //}
+                    }
+                    //任务删除/取料状态反馈
+                    if (tasklog.isdelete && !tasklog.isdeleteup)
+                    {
+                        if (address == null || string.IsNullOrEmpty(address.address))
                         {
-                            taskinfo.isapply = true;
-                            GlobalValues.GetData().Update<TaskInfo>(taskinfo);
+                            tasklog.isdeleteup = true;
+                            tasklog.isdeleteuptime = StringProcess.NowTime3;
                         }
                         else
                         {
-                            GlobalValues.TaskRemark(taskinfo, msg);
+                            //taskLogClass.taskstate = (int)SchTaskState.CanceledTask;//20260711
+                            taskLogClass.taskstate = 3;//WMS中,发3代表取消任务
+
+                            b = GlobalValues.TaskLogUpload(address.address, taskLogClass, ref message);
+                            if (b)
+                            {
+                                tasklog.isdeleteup = true;
+                                tasklog.isdeleteuptime = StringProcess.NowTime3;
+                            }
+                            else
+                            {
+                                return;
+                            }
                         }
                     }
-                    else
-                    {
-                        GlobalValues.TaskRemark(taskinfo, msg);
-                    }
+                    GlobalValues.GetData().Update<TaskLogInfo>(tasklog);
+                }
+                catch (Exception ex)
+                {
+                    LogClass.Push($"任务日志进行处理：{tasklog.taskid} 出现异常：{ex.Message}");
                 }
             }
-            catch (Exception ex)
-            {
-                LogClass.Push($"方法名-AreaAutomaticTypeSeven：{ex.Message}");
-            }
         }
-        #endregion
-        #endregion
+
+
+
+
+
+        #endregion 线程2
+
+ 
+ 
+        
     }
 }

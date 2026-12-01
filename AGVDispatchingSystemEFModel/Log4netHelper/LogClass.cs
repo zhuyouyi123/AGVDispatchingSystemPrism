@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web.UI.WebControls;
 using System.Windows;
 using System.Xml;
 
@@ -15,12 +14,14 @@ namespace AGVDispatchingSystemEFModel
     public class LogClass
     {
         public static List<LogClass> logClasses = new List<LogClass>();
-        private string LogName { get; set; }
         /// <summary>
         /// 日志集合
         /// </summary>
-        public List<string> Logs { get; set; }
-
+        private List<string> Logs { get; set; }
+        /// <summary>
+        /// 保留日志
+        /// </summary>
+        public List<string> ReserveLogs { get; set; } 
         /// <summary>
         /// 日志数量
         /// </summary>
@@ -29,66 +30,62 @@ namespace AGVDispatchingSystemEFModel
       
         public LogClass(string logname,int number= 0)
         {
-            LogName=logname;
             Logs = new List<string>();
+            ReserveLogs = new List<string>();
             LogNumber = number;
-            iLog = CustomRollingFileLogger.GetCustomLogger(LogName);
+            iLog = CustomRollingFileLogger.GetCustomLogger(logname);
             logClasses.Add(this);
         }
 
+      
         public void Push(string msg)
         {
+            msg = StringProcess.NowTime3 + "：" + msg;
+            if (LogNumber != 0)
+            {
+                ReserveLogs.Add(msg);
+            }
+            Logs.Add(msg);
             Task.Factory.StartNew(() =>
             {
-                lock (LogName)
+                lock ("PushLock")
                 {
                     try
                     {
                         if (LogNumber != 0)
                         {
-                            Logs.Add(msg);
-                            while (Logs.Count > LogNumber)
+                            while (ReserveLogs.Count > LogNumber)
                             {
-                                Logs.RemoveAt(0);
+                                ReserveLogs.RemoveAt(0);
                             }
                         }
-                        iLog.Debug(msg);
+                        while (Logs.Count > 0)
+                        {
+                            iLog.Debug(msg);
+                            Logs.RemoveAt(0);
+                        }
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
-                        iLog.Debug($"{ex.Message}");
+
                     }
                 }
             });
         }
-        /// <summary>
-        /// 日志缓存不记录
-        /// </summary>
-        /// <param name="msg"></param>
-        public void PushRecord(string msg)
+        public void PushEx(Exception ex)
         {
-            Task.Factory.StartNew(() =>
-            {
-                lock (LogName)
-                {
-                    try
-                    {
-                        msg = $"{StringProcess.NowTime}-{msg}";
-                        if (LogNumber != 0)
-                        {
-                            Logs.Add(msg);
-                            while (Logs.Count > LogNumber)
-                            {
-                                Logs.RemoveAt(0);
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        iLog.Debug($"{ex.Message}");
-                    }
-                }
-            });
+            string errorMsg = BeautyErrorMsg(ex);
+            Push(errorMsg);
+        }
+        /// <summary>
+        /// Exception
+        /// </summary>
+        /// <param name="ex"></param>
+        /// <returns></returns>
+        private string BeautyErrorMsg(Exception ex)
+        {
+            string errorMsg = $"{StringProcess.NowTime}：【异常类型】:{ex.GetType().Name}\r\n【异常信息】:{ex.Message}\r\n【堆栈调用】:{ex.StackTrace}";
+            return errorMsg;
         }
     }
 }

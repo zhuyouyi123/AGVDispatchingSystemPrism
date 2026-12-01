@@ -12,7 +12,7 @@
             <common:Converter_AGVViewBackground x:Key="Converter_AGVViewBackground"/>
         </Grid.Resources>
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="{Binding Path=DeviceID}"  Foreground="Blue" FontSize="20" FontWeight="Bold"/>
+            <TextBlock Text="{Binding Path=DeviceID}"  Foreground="White" FontSize="22" FontWeight="Bold"/>
         </StackPanel>
         <Grid.Background>
             <ImageBrush>
@@ -37,11 +37,36 @@
                 </MenuItem>
                 <MenuItem Header="异常处理" FontSize="15">
                     <!--<MenuItem Header="任务完成" Command="{Binding FinishTaskCommand}" FontSize="15" ></MenuItem>-->
-                    <MenuItem Header="放弃任务" Command="{Binding GiveUpTaskCommand}" FontSize="15" ></MenuItem>
-                    <MenuItem Header="关闭指令" Command="{Binding CloseOrderCommand}" FontSize="15" ></MenuItem>
-                    <!--<MenuItem Header="释放充电" Command="{Binding ReleaseLowBatteryCommand}" FontSize="15" ></MenuItem>-->
-                    <!--<MenuItem Header="加水" Command="{Binding FinishTaskCommand}" FontSize="15" ></MenuItem>-->
+                    <MenuItem Header="放弃任务" Command="{Binding GiveUpTaskCommand}" FontSize="15" ></MenuItem> 
                 </MenuItem>
+
+
+                <MenuItem Header="AGV充电推杆"  FontSize="15">
+                    <MenuItem Header="复位充电推杆0" Command="{Binding Restoration_Brush_Command}" FontSize="15"/>
+
+                    <MenuItem Header="伸出推杆1" Command="{Binding BrushOutCommand}" FontSize="15"/>
+                    <MenuItem Header="缩回2" Command="{Binding BrushInCommand}" FontSize="15"/>
+                </MenuItem>
+                 
+                <MenuItem Header="AGV门"  FontSize="15">           
+                    <MenuItem Header="复位门信号-0" Command="{Binding Restoration_Door_Command}" FontSize="15"/>
+                    
+                    <MenuItem Header="开左-1" Command="{Binding OpenLeft_Command}" FontSize="15"/>
+                    <MenuItem Header="关闭左门-4" Command="{Binding CloseLeft_Command}" FontSize="15"/>
+
+                    <MenuItem Header="开右-2" Command="{Binding OpenRight_Command}" FontSize="15"/>
+                    <MenuItem Header="关闭右门-5" Command="{Binding CloseRight_Command}" FontSize="15"/>
+
+                    <MenuItem Header="开中门-3" Command="{Binding OpenMid_Command}" FontSize="15"/>
+                    <MenuItem Header="关闭中门-6" Command="{Binding CloseMid_Command}" FontSize="15"/>
+                    
+                    <MenuItem Header="关闭所有门升阻挡-7" Command="{Binding Command7}" FontSize="15"/>
+
+                    
+                    
+                </MenuItem>
+                 
+
                 <MenuItem Header="日志信息" Command="{Binding DisplayLogCommand}" FontSize="15"></MenuItem>
             </ContextMenu>
         </Grid.ContextMenu>

@@ -19,7 +19,7 @@ namespace AGVDispatchingSystemEFModel
         public double x { get; set; }
         public double y { get; set; }
         /// <summary>
-        /// 前前置站点
+        /// 插拔轴站点
         /// </summary>
         public int frontfrontsite { get; set; }
         /// <summary>
@@ -71,7 +71,7 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public bool isplace { get; set; } = true;
         /// <summary>
-        /// 可用字段1
+        /// 【可用字段1，室外agv满托中转动作站点】/【agv申请站点】
         /// </summary>
         public int availableint1 { get; set; }
         /// <summary>

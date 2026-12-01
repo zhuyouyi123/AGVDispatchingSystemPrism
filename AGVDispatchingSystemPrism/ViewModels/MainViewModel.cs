@@ -17,12 +17,9 @@ using System.Windows.Controls.Primitives;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
-    public class MainViewModel : BaseViewModel<MenuBarClass>
+    public class MainViewModel: BaseViewModel<MenuBarClass>
     {
         public MainModel MainModel { get; set; }
-
-        public bool IsOpen { get; set; }
-        private bool IsDelete { get; set; }
 
         private string runningTime;
         public string RunningTime
@@ -32,6 +29,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         private IRegionNavigationJournal journal;
+        public ObservableCollection<MenuBarClass> hidelists;
 
         private string userName;
         public string UserName
@@ -41,10 +39,11 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
 
         private string queryField;
+
         public string QueryField
         {
             get { return queryField; }
-            set
+            set 
             {
                 lock ("QueryField")
                 {
@@ -53,12 +52,12 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     if (string.IsNullOrEmpty(queryField))
                     {
                         Lists.Clear();
-                        Lists.AddRange(hisls);
+                        Lists.AddRange(hidelists);
                     }
                     else
                     {
                         Lists.Clear();
-                        var querylists = hisls.Where(x => x.Title.Contains(queryField));
+                        var querylists = hidelists.Where(x => x.Title.Contains(queryField));
                         Lists.AddRange(querylists);
                     }
                     RaisePropertyChanged();
@@ -66,68 +65,68 @@ namespace AGVDispatchingSystemPrism.ViewModels
             }
         }
 
+
         public MainViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
             MainModel = new MainModel();
+            Task.Factory.StartNew(ProcessingCache);//打开系统清除冗余数据 20250709
+            hidelists = new ObservableCollection<MenuBarClass>();
             LoadComList();
             Task.Factory.StartNew(LoadRunningTime);
+          
         }
 
-
+        private bool IsDeleteAuto { get; set; }//20260423
         private void ProcessingCache()
         {
-            try
+            while (GlobalValues.isClosing)
             {
-                int count = GlobalValues.GetSetting().DeleteTaskCount;
-                var agvalarmrecordinfo = GlobalValues.GetData().Query<AgvAlarmRecordInfo>().OrderBy(x => x.id).LastOrDefault();
-                if (agvalarmrecordinfo != null)
+                try
                 {
-                    int agvalarmrecordinfoid = agvalarmrecordinfo.id - count;
-                    var lists = GlobalValues.GetData().Query<AgvAlarmRecordInfo>(x => x.id < agvalarmrecordinfoid);
-                    foreach (var list in lists)
+                    DateTime now = DateTime.Now;
+                    if ((now.Day == 5 || now.Day == 10 || now.Day == 15 || now.Day == 20 || now.Day == 28 ) && (now.Hour == 7) && (now.Minute == 30))
                     {
-                        GlobalValues.GetData().Delete<AgvAlarmRecordInfo>(list);
-                    }
-                }
+                        if (!IsDeleteAuto)
+                        {
+                            int count = GlobalValues.GetSetting().SaveCount;
 
-                var taskactiondetailinfo = GlobalValues.GetData().Query<TaskActionDetailInfo>().OrderBy(x => x.id).LastOrDefault();
-                if (taskactiondetailinfo != null)
-                {
-                    int taskactiondetailinfoid = taskactiondetailinfo.id - count;
-                    var lists = GlobalValues.GetData().Query<TaskActionDetailInfo>(x => x.id < taskactiondetailinfoid);
-                    foreach (var list in lists)
-                    {
-                        GlobalValues.GetData().Delete<TaskActionDetailInfo>(list);
-                    }
-                }
+                            //var agvalarmrecordinfo = GlobalValues.GetData().Query<AgvAlarmRecordInfo>().OrderBy(x => x.id).LastOrDefault();
+                            //if (agvalarmrecordinfo != null)
+                            //{
+                            //    int agvalarmrecordinfoid = agvalarmrecordinfo.id - count;
+                            //    var lists = GlobalValues.GetData().Query<AgvAlarmRecordInfo>(x => x.id < agvalarmrecordinfoid);
+                            //    foreach (var item in lists)
+                            //    {
+                            //        GlobalValues.GetData().Delete<AgvAlarmRecordInfo>(item);
+                            //    }
+                            //}
 
-                var taskloginfo = GlobalValues.GetData().Query<TaskLogInfo>().OrderBy(x => x.id).LastOrDefault();
-                if (taskloginfo != null)
-                {
-                    int taskloginfoid = taskloginfo.id - count;
-                    var lists = GlobalValues.GetData().Query<TaskLogInfo>(x => x.id < taskloginfoid);
-                    foreach (var list in lists)
-                    {
-                        GlobalValues.GetData().Delete<TaskLogInfo>(list);
+                            var taskactiondetailinfo = GlobalValues.GetData().Query<TaskActionDetailInfo>().OrderBy(x => x.id).LastOrDefault();
+                            if (taskactiondetailinfo != null)
+                            {
+                                int taskactiondetailinfoid = taskactiondetailinfo.id - count;
+                                var lists = GlobalValues.GetData().Query<TaskActionDetailInfo>(x => x.id < taskactiondetailinfoid);
+                                foreach (var item in lists)
+                                {
+                                    GlobalValues.GetData().Delete<TaskActionDetailInfo>(item);
+                                }
+                            }
+                            GrowlModel.Success($"定期删除冗余数据");
+                        }
+                        IsDeleteAuto = true;
                     }
-                }
-                var taskhisinfo = GlobalValues.GetData().Query<TaskHisInfo>().OrderBy(x => x.id).LastOrDefault();
-                if (taskhisinfo != null)
-                {
-                    int taskhisinfoid = taskhisinfo.id - count;
-                    var lists = GlobalValues.GetData().Query<TaskHisInfo>(x => x.id < taskhisinfoid);
-                    foreach (var list in lists)
+                    else
                     {
-                        GlobalValues.GetData().Delete<TaskHisInfo>(list);
+                        IsDeleteAuto = false;
                     }
+                    Task.Delay(PineMath.TwoTenSeconds).Wait();
                 }
-            }
-            catch (Exception ex)
-            {
-                GrowlModel.Error($"处理缓存失败：【{ex.Message}】！");
+                catch (Exception ex)
+                {
+                    Task.Delay(PineMath.MaxTime).Wait();
+                }
             }
         }
-
 
 
         private void LoadComList()
@@ -136,6 +135,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
             {
                 Home();
                 Login();
+
                 #region 20240204新增
                 //PLC下拉框
                 GlobalValues.PLCDevids.Clear();
@@ -146,6 +146,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     GlobalValues.PLCDevids.Add(new Val_Des() { ID = item.id, Val = item.id, Description = item.devid });
                 }
                 #endregion 
+
                 //任务类型
                 GlobalValues.TaskTypeList.Clear();
                 var tasktypelists = GlobalValues.GetData().Query<TaskTypeInfo>();
@@ -200,10 +201,10 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 var sysrolllists = GlobalValues.GetData().Query<SysRollInfo>();
                 foreach (var item in sysrolllists)
                 {
-                    GlobalValues.SysRollList.Add(new Val_Des() { ID = item.id, Val = item.id, Description = item.rollname });
-                }
+                    GlobalValues.SysRollList.Add(new Val_Des() { ID = item.id, Val = item.id, Description = item.rollname});
+                }               
             }
-            catch (Exception ex)
+            catch(Exception ex) 
             {
                 GrowlModel.Error($"加载下拉框数据报错：【{ex.Message}】！");
             }
@@ -212,7 +213,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         /// <summary>
         /// 后退
         /// </summary>
-        public override void BtnSix()
+        public override void BtnOne()
         {
             if (journal?.CanGoBack == true)
             {
@@ -222,7 +223,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         /// <summary>
         /// 前进
         /// </summary>
-        public override void BtnTwo()
+        public override void BtnTwo() 
         {
             if (journal?.CanGoForward == true)
             {
@@ -254,6 +255,10 @@ namespace AGVDispatchingSystemPrism.ViewModels
         {
             Home();
         }
+
+
+        public bool IsOpen { get; set; }
+
         /// <summary>
         /// 开启所有车的线程
         /// </summary>
@@ -271,19 +276,39 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 {
                     foreach (var agvmodel in AGVModel.AGVModels)
                     {
-                        if (!agvmodel.IsStartUP)
-                        {
-                            agvmodel.AGVStateServer.StartService();
-                            agvmodel.ReturnInitial();
-                            agvmodel.OccupyDeviceTypeClass();
-                        }
-                        Task.Delay(PineMath.MinTime).Wait();
+                        agvmodel.AGVStateServer.StartService();
+                        Task.Delay(PineMath.MidTime).Wait();
                     }
-                    Task.Delay(PineMath.TwoTime).Wait();
-                    foreach (var agvmodel in AGVModel.AGVModels)
-                    {
-                        agvmodel.StartUpAGV();
-                    }
+
+
+                    //Task.Delay(PineMath.MaxTime).Wait();
+                    //foreach (var agvmodel in AGVModel.AGVModels)
+                    //{
+                    //    agvmodel.WalkingModel.ReturnInitial();
+                    //    agvmodel.OccupyDeviceTypeClass();
+                    //    Task.Delay(PineMath.MinTime).Wait();
+                    //}
+                    //Task.Delay(PineMath.TwoTime).Wait();
+                    //foreach (var agvmodel in AGVModel.AGVModels)
+                    //{
+                    //    agvmodel.StartUpAGV();
+                    //}
+
+                    //foreach (var agvmodel in AGVModel.AGVModels)
+                    //{
+                    //    if (!agvmodel.IsStartUP)
+                    //    {
+                    //        agvmodel.AGVStateServer.StartService();
+                    //        agvmodel.WalkingModel.ReturnInitial();
+                    //        agvmodel.OccupyDeviceTypeClass();
+                    //    }
+                    //    Task.Delay(PineMath.MinTime).Wait();
+                    //}
+                    //Task.Delay(PineMath.TwoTime).Wait();
+                    //foreach (var agvmodel in AGVModel.AGVModels)
+                    //{
+                    //    agvmodel.StartUpAGV();
+                    //}
                 }
                 catch (Exception ex)
                 {
@@ -291,6 +316,8 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 }
             }
         }
+
+
         public override void BtnEleven(object obj)
         {
             if (GlobalValues.UserInfo != null && GlobalValues.UserInfo.id > 0)
@@ -338,7 +365,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                         });
                         CreateMenuBar();
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) 
                     {
                         GrowlModel.Error(ex.Message);
                     }
@@ -349,7 +376,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         private void CreateMenuBar()
         {
             Lists.Clear();
-            hisls.Clear();
+            hidelists.Clear();
             //任务模块
             AddMenuBar("CalendarCheckOutline", "Task-任务信息", "TaskMgrView", GlobalValues.RollEntity.taskmanagement);
             AddMenuBar("PostOutline", "Task-任务日志", "TaskLogMgrView", GlobalValues.RollEntity.tasklogmanagement);
@@ -362,7 +389,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
             AddMenuBar("Devices", "Hard-PLC管理", "HardwarePLCInfoView", GlobalValues.RollEntity.hardwareplcmanagement);
             AddMenuBar("VectorPointSelect", "Hard-PLC点位", "HardwarePointInfoView", GlobalValues.RollEntity.hardwarepointmanagement);
             AddMenuBar("StateMachine", "Hard-PLC点位状态", "HardwarePointStatusView", GlobalValues.RollEntity.devidstatusmanagement);
-
+          
             //AGV模块
             AddMenuBar("Car", "AGV-AGV管理", "AGVMgrView", GlobalValues.RollEntity.agvmanagement);
             AddMenuBar("CarMultiple", "AGV-队列管理", "AGVQueueMgrView", GlobalValues.RollEntity.agvqueuemanagement);
@@ -385,10 +412,12 @@ namespace AGVDispatchingSystemPrism.ViewModels
             AddMenuBar("AccountWrenchOutline", "Sys-权限管理", "SysRollMgrView", GlobalValues.RollEntity.sysrollmanagement);
             AddMenuBar("AccountDetails", "Sys-用户管理", "SysUserMgrView", GlobalValues.RollEntity.sysusermanagement);
             AddMenuBar("CogSyncOutline", "Sys-系统配置", "SysConfigurationView", GlobalValues.RollEntity.sysconfmanagement);
-            hisls.AddRange(Lists);
+
+
+            hidelists.AddRange(Lists);
         }
 
-        private void AddMenuBar(string icon, string title, string nameSpace, bool isadd)
+        private void AddMenuBar(string icon,string title,string nameSpace,bool isadd)
         {
             if (isadd)
             {
@@ -405,49 +434,13 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 {
                     Task.Delay(PineMath.MaxTime).Wait();
                     RunningTime = StringProcess.NowTime3;
-                    string pwd = RunningTime.Substring(0, 7);
-                    pwd = StringProcess.GetMD5String(pwd, pwd);
-                    if (!GlobalValues.GetSetting().IsEncryption && pwd != GlobalValues.GetSetting().Encryption)
+                    foreach (var AutomaticDoorModel in AutomaticDoorModel.AutomaticDoorModels)
                     {
-                        Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            try
-                            {
-                                dialogService.ShowDialog("EncryptionDialog", callback =>
-                                {
-                                });
-                            }
-                            catch (Exception ex)
-                            {
-                                GrowlModel.Error(ex.Message);
-                            }
-                        });
-                    }
-                    else
-                    {
-                        foreach (var AutomaticDoorModel in AutomaticDoorModel.AutomaticDoorModels)
-                        {
-                            AutomaticDoorModel.InitObj();
-                        }
-                    }
-
-                    DateTime now = DateTime.Now;
-                    if (now.Day == 10)
-                    {
-                        if (!IsDelete)
-                        {
-                            Task.Factory.StartNew(ProcessingCache);
-                            IsDelete = true;
-                        }
-                    }
-                    else
-                    {
-                        IsDelete = false;
+                        AutomaticDoorModel.InitObj();
                     }
                 }
                 catch (Exception ex)
                 {
-
                 }
             }
         }

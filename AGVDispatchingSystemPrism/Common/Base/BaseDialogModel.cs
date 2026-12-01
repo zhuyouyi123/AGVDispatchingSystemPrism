@@ -19,23 +19,12 @@ namespace AGVDispatchingSystemPrism.Common
         public DelegateCommand btn1Command { get; set; }
         public DelegateCommand btn2Command { get; set; }
         public DelegateCommand btn3Command { get; set; }
-        public DelegateCommand BtnOneCommand { get; set; }
-        public DelegateCommand<object> BtnElevenCommand { get; set; }
 
         public BaseDialogModel() 
         {
             btn1Command = new DelegateCommand(btn1);
             btn2Command = new DelegateCommand(btn2);
             btn3Command = new DelegateCommand(btn3);
-            BtnElevenCommand = new DelegateCommand<object>(BtnEleven);
-        }
-        /// <summary>
-        /// 搜索框
-        /// </summary>
-        /// <param name="obj"></param>
-        public virtual void BtnEleven(object obj)
-        {
-
         }
         public virtual void btn3()
         {

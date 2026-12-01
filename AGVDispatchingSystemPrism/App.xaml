@@ -39,6 +39,7 @@
                                     <Setter TargetName="borderHeader" Property="BorderThickness" Value="4,0,0,0" />
                                     <Setter TargetName="borderHeader" Property="BorderBrush" Value="{DynamicResource PrimaryHueLightBrush}" />
                                     <Setter TargetName="border" Property="Background" Value="{DynamicResource PrimaryHueLightBrush}" />
+
                                     <Setter TargetName="border" Property="Opacity" Value="0.2" />
                                 </Trigger>
 

@@ -481,55 +481,6 @@ namespace AGVDispatchingSystemEFModel
         }
 
 
-        public bool UpdatesAdd<T1, T2, T3>(T1 t1, List<T2> t2s, T3 t3) where T1 : class where T2 : class where T3 : class
-        {
-            bool b = false;
-            try
-            {
-                using (DbContext DbContext = new EFCoreContext())
-                {
-                    using (var tran = DbContext.Database.BeginTransaction())
-                    {
-                        try
-                        {
-                            if (t1 != null)
-                            {
-                                DbContext.Set<T1>().Attach(t1);
-                                DbContext.Entry<T1>(t1).State = EntityState.Modified;
-                                DbContext.SaveChanges();
-                            }
-                            if (t2s != null)
-                            {
-                                foreach (var t2 in t2s)
-                                {
-                                    DbContext.Set<T2>().Attach(t2);
-                                    DbContext.Entry<T2>(t2).State = EntityState.Modified;
-                                }
-                                DbContext.SaveChanges();
-                            }
-                            if (t3 != null)
-                            {
-                                DbContext.Set<T3>().Add(t3);
-                                DbContext.SaveChanges();
-                            }
-                            tran.Commit();
-                            b = true;
-                        }
-                        catch (Exception ex)
-                        {
-                            tran.Rollback();
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                LogClass.Push($"Update:T 集合;msg:{ex.Message}");
-            }
-            return b;
-        }
-
-
         public bool UpdatesAdds<T1, T2>(List<T1> t1s, List<T2> t2s) where T1 : class where T2 : class
         {
             bool b = false;
@@ -568,7 +519,7 @@ namespace AGVDispatchingSystemEFModel
             return b;
         }
 
-        public bool UpdatesAddsAdd<T1, T2,T3>(List<T1> t1s, List<T2> t2s, T3 t3) where T1 : class where T2 : class where T3 : class
+        public bool UpdatesAddAdd<T1, T2,T3>(List<T1> t1s, T2 t2,T3 t3) where T1 : class where T2 : class where T3 : class
         {
             bool b = false;
             try
@@ -585,10 +536,11 @@ namespace AGVDispatchingSystemEFModel
                                 DbContext.Entry<T1>(t1).State = EntityState.Modified;
                                 DbContext.SaveChanges();
                             }
-
-                            DbContext.Set<T2>().AddRange(t2s);
-                            DbContext.SaveChanges();
-
+                            if (t2 != null)
+                            {
+                                DbContext.Set<T2>().Add(t2);
+                                DbContext.SaveChanges();
+                            }
                             if (t3 != null)
                             {
                                 DbContext.Set<T3>().Add(t3);

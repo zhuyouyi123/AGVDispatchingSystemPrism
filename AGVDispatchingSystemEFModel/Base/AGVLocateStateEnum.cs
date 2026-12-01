@@ -6,15 +6,6 @@ using System.Threading.Tasks;
 
 namespace AGVDispatchingSystemEFModel
 {
-    public enum AGVStateEnum
-    {
-        //初始状态
-        Zero=0, 
-        //队列初始化完成状态
-        One=1, 
-        Two=2,
-        Three=3,
-    }
     public enum AGVLocateStateEnum
     {
         Fail = 0,//失败
@@ -108,15 +99,5 @@ namespace AGVDispatchingSystemEFModel
     {
         None = 0,
         Action = 1
-    }
-
-    /// <summary>
-    /// 尺寸类型,大或者小
-    /// </summary>
-    public enum PineSizeType
-    {
-        Unknow,
-        Small = 99,
-        Big = 999,
     }
 }

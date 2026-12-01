@@ -17,7 +17,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
       
         public AGVDoorMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
         public override void BtnOne()
         {
@@ -30,11 +30,11 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     DoorStatusClass DoorStatusClass = new DoorStatusClass();
                     DoorStatusClass.devid = list.devid;
                     bool isdoconnect = GlobalValues.IsConnected(list.openio);
-                    DoorStatusClass.isconnect = isdoconnect == true ? "【通讯正常】" : "_";
+                    DoorStatusClass.isconnect = isdoconnect == true ? "正常" : "通讯异常";
                     bool? isopen = GlobalValues.ProcessPoint(list.openio, ReadOrWriteType.Read, true, out object v1);
-                    DoorStatusClass.isopen = isopen == true ? "打开" : "未打开";
+                    DoorStatusClass.isopen = isopen == true ? "系统请求开门" : "_";
                     bool? isopendoor = GlobalValues.ProcessPoint(list.opendi, ReadOrWriteType.Read, true, out object v2);
-                    DoorStatusClass.isopendoor = isopendoor == true ? "开门到位" : "未开门到位";
+                    DoorStatusClass.isopendoor = isopendoor == true ? "开门已到位" : "";
                     DoorStatusClasses.Add(DoorStatusClass);
                 }
                 Lists.Clear();

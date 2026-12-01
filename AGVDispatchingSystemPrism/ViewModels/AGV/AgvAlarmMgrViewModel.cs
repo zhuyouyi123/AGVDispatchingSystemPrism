@@ -15,6 +15,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public AgvAlarmMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
+            BtnOne();
         }
 
 

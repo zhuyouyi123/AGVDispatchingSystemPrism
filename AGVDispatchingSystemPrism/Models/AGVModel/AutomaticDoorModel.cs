@@ -1,5 +1,6 @@
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
+using AGVDispatchingSystemPrism.Model;
 using AGVDispatchingSystemPrism.ViewModels;
 using System;
 using System.Collections;
@@ -29,7 +30,8 @@ namespace AGVDispatchingSystemPrism.Models
             try
             {
                 bool b = false;
-                b = GlobalValues.GetQueueModel().QueryPositionThree( AgvAutomaticDoorInfo.groupid, AgvAutomaticDoorInfo.devid, out int pos); 
+                int pos = 0;
+                b = GlobalValues.GetQueueModel().QueryPosition_Normal(AgvAutomaticDoorInfo.devid, AgvAutomaticDoorInfo.groupid, ref pos);
                 if (b)
                 {
                     switch ((DoorArrayEnum)pos)
@@ -45,10 +47,10 @@ namespace AGVDispatchingSystemPrism.Models
                             {
                                 if (OpenDoor())
                                 {
-                                    GlobalValues.GetQueueModel().QueryPositionFive(AgvAutomaticDoorInfo.groupid, AgvAutomaticDoorInfo.devid, false);
+                                    GlobalValues.GetQueueModel().Enqueue(AgvAutomaticDoorInfo.devid, AgvAutomaticDoorInfo.groupid);
                                     Task.Delay(PineMath.MidTime).Wait();
                                     DoorArrayEnum = DoorArrayEnum.BehindCar;
-                                    GlobalValues.GetQueueModel().QueryPositionFive(AgvAutomaticDoorInfo.groupid, AgvAutomaticDoorInfo.devid);
+                                    GlobalValues.GetQueueModel().Dequeue(AgvAutomaticDoorInfo.devid, AgvAutomaticDoorInfo.groupid);
                                 }
                             }
                             break;
@@ -56,10 +58,13 @@ namespace AGVDispatchingSystemPrism.Models
                             DoorArrayEnum = DoorArrayEnum.FrontAndNoBehindCar;
                             break;
                         case DoorArrayEnum.FrontAndBehindCar:
-                            GlobalValues.GetQueueModel().QueryPositionFive(AgvAutomaticDoorInfo.groupid, AgvAutomaticDoorInfo.devid, false);
+                            //if (DoorArrayEnum != DoorArrayEnum.FrontAndNoBehindCar)
+                            //{
+                            GlobalValues.GetQueueModel().Enqueue(AgvAutomaticDoorInfo.devid, AgvAutomaticDoorInfo.groupid);
                             Task.Delay(PineMath.MidTime).Wait();
                             DoorArrayEnum = DoorArrayEnum.FrontAndNoBehindCar;
-                            GlobalValues.GetQueueModel().QueryPositionFive(AgvAutomaticDoorInfo.groupid, AgvAutomaticDoorInfo.devid);
+                            GlobalValues.GetQueueModel().Dequeue(AgvAutomaticDoorInfo.devid, AgvAutomaticDoorInfo.groupid);
+                            //}
                             break;
                         case DoorArrayEnum.NoExist:
                             DoorArrayEnum = DoorArrayEnum.NoExist;
@@ -82,21 +87,25 @@ namespace AGVDispatchingSystemPrism.Models
         public bool OpenDoor()
         {
             bool b = false;
+            GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.closeio, ReadOrWriteType.WriteOrRead, false, out object CloseValue);//20260818
+            Task.Delay(PineMath.MaxTime).Wait();
+
             bool? isopendo = GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.openio, ReadOrWriteType.Read, true, out object value);
             bool? isopendi = GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.opendi, ReadOrWriteType.Read, true, out value);
             if (isopendo == true && isopendi == true)
             {
-                logClass.Push($"开门到位！");
+                logClass.Push($"开门已到位");
                 b = true;
             }
             else
             {
                 if (isopendo!=true)
                 {
-                    logClass.Push($"打开_开门点位！");
+                    logClass.Push($"准备打开_开门点位！");
                     GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.openio, ReadOrWriteType.Write, true, out value);
                 }
             }
+            Task.Delay(PineMath.MaxMaxTime).Wait();
             return b;
         }
         //关门-通用版
@@ -104,14 +113,19 @@ namespace AGVDispatchingSystemPrism.Models
         {
             bool b = false;
             bool? isopendo = GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.openio, ReadOrWriteType.Read, false, out object value);
-            if (isopendo == true)
+            if (isopendo == true )
             {
                 b = true;
                 logClass.Push($"关门");
+
+                GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.closeio, ReadOrWriteType.Write, false, out value);//20260818
             }
             else
             {
                 GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.openio, ReadOrWriteType.Write, false, out value);
+
+                Task.Delay(PineMath.MidTime).Wait();//20260818
+                GlobalValues.ProcessPoint(AgvAutomaticDoorInfo.closeio, ReadOrWriteType.Write, true, out value);
             }
             return b;
         }

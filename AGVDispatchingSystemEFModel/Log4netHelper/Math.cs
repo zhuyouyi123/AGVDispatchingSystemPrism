@@ -35,6 +35,10 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public static readonly int MaxMaxTime = 5000;
         /// <summary>
+        /// 6秒
+        /// </summary>
+        public static readonly int SixTime = 6000;
+        /// <summary>
         /// 10秒
         /// </summary>
         public static readonly int TenSeconds = 10000;
@@ -47,17 +51,24 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public static readonly int MaxMinutes = 200000;
         /// <summary>
-        /// 堆垛AGV举升最小高度
+        /// 堆垛AGV举升最小高度  680mm
         /// </summary>
-        public static readonly float MinHeight = 0.09f;
+        //public static readonly float MinHeight = 0.68f;
+        public static readonly float MinHeight = 680f;
+
+
         /// <summary>
-        /// 堆垛AGV举升最高高度
+        /// 堆垛AGV举升最高高度  980mm
         /// </summary>
-        public static readonly float MaxHeight  = 3.8f;
+        //public static readonly float MaxHeight  = 0.98f;
+        public static readonly float MaxHeight = 1030f;
+
         /// <summary>
-        /// 设置高度与AGV实际高度相差数值
+        /// 设置高度与AGV实际高度相差数值 2mm
         /// </summary>
-        public static readonly float DifferenceHeight = 2;
+        //public static readonly float DifferenceHeight = 0.02f;
+        public static readonly float DifferenceHeight = 3f;
+
         /// <summary>
         /// AGV避让在避让点停留时间
         /// </summary>

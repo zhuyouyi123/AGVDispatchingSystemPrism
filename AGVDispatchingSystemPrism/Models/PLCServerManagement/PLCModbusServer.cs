@@ -11,7 +11,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace AGVDispatchingSystemPrism.Models
+namespace AGVDispatchingSystemPrism.Model
 {
     public class PLCModbusServer : PLCParentServer
     {
@@ -23,11 +23,11 @@ namespace AGVDispatchingSystemPrism.Models
 
         }
 
-        public override bool? ReadValue(HardwarePointInfo item, object value, out object result)
+        public override bool ReadValue(HardwarePointInfo item, object value, out object result)
         {
             lock (lockobj)
             {
-                bool? b = null;
+                bool b = false;
                 result = null;
                 try
                 {
@@ -62,7 +62,6 @@ namespace AGVDispatchingSystemPrism.Models
                             }
                             if (item.datatype == (int)PLCDataType.Six)
                             {
-
                                 result = ByteModbusStringTwo(data);
                             }
                             if (item.datatype == (int)PLCDataType.Five)
@@ -105,6 +104,65 @@ namespace AGVDispatchingSystemPrism.Models
                         InitObj(hardwarePLCInfo.plcip, hardwarePLCInfo.plcport);
                         return ;
                     }
+                    #region MyRegion
+
+                    //switch (hardwarePointInfo.modbusarea)
+                    //{
+                    //    case (int)ModbusAreaType.One:
+                    //        if (bool.TryParse(value, out bool result1))
+                    //        {
+                    //            master.WriteSingleCoil((byte)hardwarePLCInfo.mdslave, (ushort)hardwarePointInfo.point, result1);
+                    //        }
+                    //        break;
+                    //    case (int)ModbusAreaType.Four:
+                    //        if (hardwarePointInfo.datatype == (int)PLCDataType.Three)
+                    //        {
+                    //            if (int.TryParse(value, out int result2))
+                    //            {
+                    //                master.WriteSingleRegister((byte)hardwarePLCInfo.mdslave, (ushort)hardwarePointInfo.point, (ushort)result2);
+                    //            }
+                    //        }
+                    //        if (hardwarePointInfo.datatype == (int)PLCDataType.Two)
+                    //        {
+                    //            if (string.IsNullOrEmpty(value))
+                    //            {
+                    //                ushort[] outShort = new ushort[hardwarePointInfo.length];
+                    //                master.WriteMultipleRegisters((byte)hardwarePLCInfo.mdslave, (ushort)hardwarePointInfo.point, outShort);
+                    //            }
+                    //            else
+                    //            {
+                    //                var bytes = WriteString(value);
+                    //                int index = bytes.Length % 2;
+                    //                if (index > 0)
+                    //                {
+                    //                    var lbs = bytes.ToList();
+                    //                    lbs.Add(0);
+                    //                    bytes = lbs.ToArray();
+                    //                }
+                    //                int length = bytes.Length / 2 + bytes.Length % 2;
+                    //                List<ushort> outShort = new List<ushort>(hardwarePointInfo.length);
+                    //                for (int i = 0; i < length; i++)
+                    //                {
+                    //                    var ushrt = BitConverter.ToUInt16(bytes, i * 2);
+                    //                    outShort.Add(ushrt);
+                    //                }
+                    //                ushort[] outShorts = new ushort[hardwarePointInfo.length];
+                    //                if (outShort.Count() <= hardwarePointInfo.length)
+                    //                {
+                    //                    for (int i = 0; i < outShort.Count(); i++)
+                    //                    {
+                    //                        outShorts[i] = outShort[i];
+                    //                    }
+                    //                    master.WriteMultipleRegisters((byte)hardwarePLCInfo.mdslave, (ushort)hardwarePointInfo.point, outShorts);
+                    //                }
+                    //            }
+                    //        }
+                    //        break;
+                    //    default:
+                    //        break;
+                    //}
+
+                    #endregion
                     switch (hardwarePointInfo.modbusarea)
                     {
                         case (int)ModbusAreaType.One:
@@ -192,9 +250,12 @@ namespace AGVDispatchingSystemPrism.Models
                 if (!b) return false;
                 client = new TcpClient
                 {
-                    SendTimeout = PineMath.MidTime,
+                    //SendTimeout = PineMath.MidTime,
+                    SendTimeout = PineMath.TwoTime,//20260719
+
                     //设置500毫秒有的时候写不进去
-                    ReceiveTimeout = PineMath.MidTime
+                    //ReceiveTimeout = PineMath.TwoTime
+                    ReceiveTimeout = PineMath.TwoTime//20260719
                 };
                 var ipaddress = IPAddress.Parse(ip);
                 client.Connect(ipaddress, port);
@@ -207,11 +268,43 @@ namespace AGVDispatchingSystemPrism.Models
             }
             return true;
         }
+
+        //private bool InitObj(string ip, int port)
+        //{
+        //    lock (lockobj)//20260719加锁
+        //    {
+        //        try
+        //        {
+        //            bool b = IsPing();
+        //            if (!b) return false;
+        //            client = new TcpClient
+        //            {
+        //                //SendTimeout = PineMath.MidTime,//0.5秒
+        //                SendTimeout = PineMath.MaxMaxTime,//5秒
+
+        //                //设置500毫秒有的时候写不进去
+        //                //ReceiveTimeout = PineMath.MidTime
+        //                ReceiveTimeout = PineMath.MaxMaxTime//5秒
+        //            };
+        //            var ipaddress = IPAddress.Parse(ip);
+        //            client.Connect(ipaddress, port);
+        //            master = ModbusIpMaster.CreateIp(client);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            LogClass.Push($"建立PLC通讯连接报错：{ex.Message}!");
+        //            return false;
+        //        }
+        //        return true;
+        //    }
+        //}
+
+
         public override bool Connected()
         {
             return client?.Connected == true ? true : false;
         }
-        public override void Close()
+        public override async void Close()
         {
             try
             {

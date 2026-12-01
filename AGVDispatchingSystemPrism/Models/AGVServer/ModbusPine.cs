@@ -1,3 +1,4 @@
+using AGVDispatchingSystemEFModel;
 using Modbus.Device;
 using Modbus.Utility;
 using System;
@@ -15,10 +16,9 @@ namespace AGVDispatchingSystemPrism.Models
         private TcpClient client;
 
         public ModbusIpMaster master;
-
         public ModbusPine()
         {
-
+            
         }
 
         public bool InitObj(string ip, int port)
@@ -46,6 +46,142 @@ namespace AGVDispatchingSystemPrism.Models
             }
             return true;
         }
+        #region 备用
+        //public void InitObjOpenRed(string ip, int port)
+        //{
+        //    try
+        //    {
+        //        if (client1!= null)
+        //        {
+        //            client1.Close();
+        //            client1.Dispose();
+        //            client1 = null;
+        //        }
+        //        client1 = new TcpClient
+        //        {
+        //            SendTimeout = 1000,                 
+        //            ReceiveTimeout = 1000
+        //        };
+        //        var ipaddress = IPAddress.Parse(ip);
+        //        client1.Connect(ipaddress, port);
+        //        using (NetworkStream stream = client1.GetStream())
+        //        {
+        //            string msg = "a1";
+        //            byte[] sendBytes = Encoding.UTF8.GetBytes(msg);
+        //            stream.Write(sendBytes, 0, sendBytes.Length);                  
+        //        }
+        //        client1.Close();
+        //        client1.Dispose();
+        //        client1 = null;
+        //    }
+        //    catch (Exception e)
+        //    {
+              
+        //    }      
+        //}
+        //public void InitObjOpenGreen(string ip, int port)
+        //{
+        //    try
+        //    {
+        //        if (client2 != null)
+        //        {
+        //            client2.Close();
+        //            client2.Dispose();
+        //            client2 = null;
+        //        }
+        //        client2 = new TcpClient
+        //        {
+        //            SendTimeout = 1000,
+        //            //设置500毫秒有的时候写不进去
+        //            ReceiveTimeout = 1000
+        //        };
+        //        var ipaddress = IPAddress.Parse(ip);
+        //        client2.Connect(ipaddress, port);
+        //        using (NetworkStream stream = client2.GetStream())
+        //        {
+        //            string msg = "a3";
+        //            byte[] sendBytes = Encoding.UTF8.GetBytes(msg);
+        //            stream.Write(sendBytes, 0, sendBytes.Length);                 
+        //        }
+        //        client2.Close();
+        //        client2.Dispose();
+        //        client2 = null;
+        //    }
+        //    catch (Exception e)
+        //    {
+              
+        //    }
+
+        //}
+        //public void InitObjCloseRed(string ip, int port)
+        //{
+        //    try
+        //    {
+        //        if (client3 != null)
+        //        {
+        //            client3.Close();
+        //            client3.Dispose();
+        //            client3 = null;
+        //        }
+        //        client3 = new TcpClient
+        //        {
+        //            SendTimeout = 1000,
+        //            //设置500毫秒有的时候写不进去
+        //            ReceiveTimeout = 1000
+        //        };
+        //        var ipaddress = IPAddress.Parse(ip);
+        //        client3.Connect(ipaddress, port);
+        //        using (NetworkStream stream = client3.GetStream())
+        //        {
+        //            string msg = "qg";
+        //            byte[] sendBytes = Encoding.UTF8.GetBytes(msg);
+        //            stream.Write(sendBytes, 0, sendBytes.Length);                   
+        //        }
+        //        client3.Close();
+        //        client3.Dispose();
+        //        client3 = null;
+        //    }
+        //    catch (Exception e)
+        //    {
+               
+        //    }
+        //}
+        //public void InitObjCloseGreen(string ip, int port)
+        //{
+        //    try
+        //    {
+        //        if (client4 != null)
+        //        {
+        //            client4.Close();
+        //            client4.Dispose();
+        //            client4 = null;
+        //        }
+        //        client4 = new TcpClient
+        //        {
+        //            SendTimeout = 1000,
+        //            //设置500毫秒有的时候写不进去
+        //            ReceiveTimeout = 1000
+        //        };
+        //        var ipaddress = IPAddress.Parse(ip);
+        //        client4.Connect(ipaddress, port);
+        //        using (NetworkStream stream = client4.GetStream())
+        //        {
+        //            string msg = "qg";
+        //            byte[] sendBytes = Encoding.UTF8.GetBytes(msg);
+        //            stream.Write(sendBytes, 0, sendBytes.Length);                   
+        //        }
+        //        client4.Close();
+        //        client4.Dispose();
+        //        client4 = null;
+        //    }
+        //    catch (Exception e)
+        //    {
+                
+        //    }
+
+        //}
+        #endregion
+
         public void Close()
         {
             try
@@ -59,6 +195,7 @@ namespace AGVDispatchingSystemPrism.Models
 
             }
         }
+     
         public ushort[] ReadUshort_ReadOnly(ushort ushortAdd, ushort length)
         {
             //return master.ReadInputRegisters(ushortAdd, length);
@@ -102,6 +239,7 @@ namespace AGVDispatchingSystemPrism.Models
             }
             return true;
         }
+
         public bool WriteFloat(ushort add, float[] fdata)
         {
             List<ushort> list = new List<ushort>();
@@ -190,5 +328,9 @@ namespace AGVDispatchingSystemPrism.Models
                 return false;
             }
         }
+
+      
+
+
     }
 }

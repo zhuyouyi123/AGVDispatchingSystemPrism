@@ -14,7 +14,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Xaml.Schema;
 
-namespace AGVDispatchingSystemPrism.Models
+namespace AGVDispatchingSystemPrism.Model
 {
     public class PLCFINSServer : PLCParentServer
     {
@@ -23,11 +23,11 @@ namespace AGVDispatchingSystemPrism.Models
         public PLCFINSServer(HardwarePLCInfo list) : base(list)
         {
         }
-        public override bool? ReadValue(HardwarePointInfo item, object value, out object result)
+        public override bool ReadValue(HardwarePointInfo item, object value, out object result)
         {
             lock (lockobj)
             {
-                bool? b = null;
+                bool b = false;
                 result = null;
                 try
                 {
@@ -36,8 +36,6 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         Close();
                         result = "进行尝试重连！";
-                        var b1 = IsPing();
-                        if (!b1) return b;
                         etherNetPLC = new EtherNetPLC();
                         connect = etherNetPLC.Link(hardwarePLCInfo.plcip, (short)hardwarePLCInfo.plcport, (short)PineMath.MaxMaxTime);
                         return b;
@@ -46,10 +44,6 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         switch (item.datatype)
                         {
-                            case (int)PLCDataType.Two:
-                                var data= etherNetPLC.GetDatas<int>(item.spoint, (short)item.length);
-                                result = ByteModbusStringOne(data);
-                                break;
                             case (int)PLCDataType.Three:
                                 result = etherNetPLC.GetDatas<int>(item.spoint, (short)item.length)[0];
                                 break;
@@ -82,7 +76,7 @@ namespace AGVDispatchingSystemPrism.Models
         {
             return connect < 0 == true ? false : true;
         }
-        public override void Close()
+        public override async void Close()
         {
             try
             {
@@ -106,8 +100,6 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         Close();
                         LogClass.Push($"进行尝试重连！");
-                        var b1 = IsPing();
-                        if (!b1) return ;
                         etherNetPLC = new EtherNetPLC();
                         connect = etherNetPLC.Link(hardwarePLCInfo.plcip, (short)hardwarePLCInfo.plcport, (short)PineMath.MaxMaxTime);
                         return;
@@ -117,8 +109,6 @@ namespace AGVDispatchingSystemPrism.Models
 
                         switch (hardwarePointInfo.datatype)
                         {
-                            case (int)PLCDataType.Two:
-                                break;
                             case (int)PLCDataType.Three:
                                 if (int.TryParse(value, out int result1))
                                 {

@@ -4,7 +4,7 @@ namespace AGVDispatchingSystemPrism.Models
     public partial class AGVStateServer
     {
 
-        //0xRead------------------------------------------------------------------------------------------------------
+//0xRead------------------------------------------------------------------------------------------------------
         /// <summary>
         /// 中转输送线信号，写入agv准备进料/出料
         /// </summary>
@@ -79,7 +79,7 @@ namespace AGVDispatchingSystemPrism.Models
         public bool BReadOnly126 { get; set; }
 
 
-        //4xRead-------------------------------------------------------------------- 
+//4xRead-------------------------------------------------------------------- 
         /// <summary>
         /// 定位完成-反馈1
         /// </summary>
@@ -88,11 +88,11 @@ namespace AGVDispatchingSystemPrism.Models
         /// PLC当前状态-1手动2故障3自动
         /// </summary>
         public ushort ReadWrite110 { get; set; }
-
+  
         public ushort ReadWrite111 { get; set; }
-
+ 
         public ushort ReadWrite112 { get; set; }
-
+   
         public ushort ReadWrite113 { get; set; }
         /// <summary>
         /// 进出料状态【0无状态/1出料或进料中/2进料或出料完成】
@@ -129,7 +129,7 @@ namespace AGVDispatchingSystemPrism.Models
         /// <summary>
         /// 充电推杆伸出到位
         /// </summary>
-        public ushort ReadWrite115_bit7 { get; set; }
+        public ushort ReadWrite115_bit7{ get; set; }
         /// <summary>
         /// 充电推杆缩回到位
         /// </summary>
@@ -149,7 +149,7 @@ namespace AGVDispatchingSystemPrism.Models
         /// <summary>
         /// 右侧光电感应4
         /// </summary>
-        public ushort ReadWrite115_bit12 { get; set; }
+        public ushort ReadWrite115_bit12{ get; set; }
         /// <summary>
         /// 左侧光电感应1
         /// </summary>
@@ -178,7 +178,7 @@ namespace AGVDispatchingSystemPrism.Models
         /// 右辊道要进数量
         /// </summary>
         public ushort ReadWrite120 { get; set; }
-
+       
         public ushort ReadWrite121 { get; set; }
         /// <summary>
         /// 充电推杆动作 【1伸 2缩】
@@ -188,7 +188,7 @@ namespace AGVDispatchingSystemPrism.Models
         /// 开关门及货物进出  0【1.开左门 2开右门 3开中间们  4关左门  5关右门 6关中间门 7关所有门且升阻挡】
         /// </summary>
         public ushort ReadWrite123 { get; set; }
-
+ 
         public ushort ReadWrite124 { get; set; }
     }
 }

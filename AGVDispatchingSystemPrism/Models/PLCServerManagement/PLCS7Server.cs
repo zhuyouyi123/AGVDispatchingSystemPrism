@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace AGVDispatchingSystemPrism.Models
+namespace AGVDispatchingSystemPrism.Model
 {
     public class PLCS7Server : PLCParentServer
     {
@@ -17,11 +17,11 @@ namespace AGVDispatchingSystemPrism.Models
         public PLCS7Server(HardwarePLCInfo list) : base(list)
         {
         }
-        public override bool? ReadValue(HardwarePointInfo item, object value, out object result)
+        public override bool ReadValue(HardwarePointInfo item, object value, out object result)
         {
             lock (lockobj)
             {
-                bool? b = null;
+                bool b =false;
                 result = null;
                 try
                 {
@@ -30,8 +30,6 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         Close();
                         result = "进行尝试重连！";
-                        var b1 = IsPing();
-                        if (!b1) return b;
                         plc = new Plc((CpuType)hardwarePLCInfo.s7plctype, hardwarePLCInfo.plcip, (short)hardwarePLCInfo.rack, (short)hardwarePLCInfo.slot);
                         plc.ReadTimeout = PineMath.MidTime;
                         plc.WriteTimeout = PineMath.MidTime;
@@ -102,8 +100,6 @@ namespace AGVDispatchingSystemPrism.Models
 
                         Close();
                         LogClass.Push($"进行尝试重连！");
-                        var b1 = IsPing();
-                        if (!b1) return ;
                         plc = new Plc((CpuType)hardwarePLCInfo.s7plctype, hardwarePLCInfo.plcip, (short)hardwarePLCInfo.rack, (short)hardwarePLCInfo.slot);
                         plc.Open();
                         return;

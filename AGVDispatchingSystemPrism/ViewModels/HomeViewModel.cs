@@ -36,10 +36,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
             LoadAutomaticDoorVM();
         }
 
-        public override void BtnOne()
-        {
-            
-        }
+
         /// <summary>
         /// 加载AGV图标
         /// </summary>
@@ -68,7 +65,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     {
                         AGVModel = agvmodel,
                         DeviceID = $"{agvinfo.devid}",
-                        Location = new Point(400 + 30 * index, 60)
+                        Location = new Point(200 + 30 * index, 60)
                     };
                     agvmodel.AGVViewModel = agvvm;
                     Lists.Add(agvmodel.PathViewModel);
@@ -110,6 +107,10 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     case AGVTypeEnum.DualLiftAGV:
                         aGVSuperClass = new DualLiftClass(agvmodel);//双举升AGV  //20240413
                         break;
+                    case AGVTypeEnum.RollerAGV:
+                        aGVSuperClass = new RollerClass(agvmodel);//辊筒agv 20250926
+                        break;
+
                     default:
                         break;
                 }
@@ -161,7 +162,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     Agvdevid = device.agvdevid,
                     DeviceModel = deviceModel
                 };
-                deviceViewModel.Location =  new Point(400 + 30 * index, y);
+                deviceViewModel.Location =  new Point(200 + 30 * index, y);
                 deviceViewModel.DeviceName = device.remark;
                 deviceModel.deviceViewModel = deviceViewModel;
                 Lists.Add(deviceViewModel);
@@ -189,7 +190,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     Station = device.station,
                     DeviceModel = deviceModel
                 };
-                deviceViewModel.Location = new Point(400 + 30 * index, y) ;
+                deviceViewModel.Location = new Point(200 + 30 * index, y) ;
                 deviceViewModel.DeviceName = device.remark;
                 deviceModel.deviceViewModel = deviceViewModel;
                 Lists.Add(deviceViewModel);
@@ -217,7 +218,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                         DeviceID =$"{item.devid}",
                         agvAutomaticDoorInfo= item,
                         automaticDoorModel = automaticDoorModel,
-                        Location = new Point(400 + 30 * index, 180),
+                        Location = new Point(200 + 30 * index, 180),
                         DeviceName =  item.remark,
                     };
                     automaticDoorModel.AutomaticDoorViewModel = automaticDoorViewModel;

@@ -22,6 +22,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         }
         public SysConfigurationViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
+            BtnOne();
         }
 
         public override void BtnOne()

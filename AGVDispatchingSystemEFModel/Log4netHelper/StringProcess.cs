@@ -58,11 +58,19 @@ namespace AGVDispatchingSystemEFModel
         public static readonly string TimeFormat2 = "yyyyMMddHHmmssfff";
         public static readonly string TimeFormat3 = "yyyy-MM-dd HH:mm:ss";
         public static readonly string TimeFormat4 = "yyyy-MM-dd";
+        public static readonly string TimeFormat5 = "yyyy.MM.dd-HH:mm:ss:fff";
+        public static readonly string TimeFormat6 = "HHmmssfff";
+
+        /// <summary>
+        /// yyyyMMddHHmmssfff
+        /// </summary>
         public static string NowTime
         {
             get
             {
-                return DateTime.Now.ToString(TimeFormat);
+                //return DateTime.Now.ToString(TimeFormat);
+                return DateTime.Now.ToString(TimeFormat2);
+
             }
         }
         public static string NowTime1
@@ -80,6 +88,10 @@ namespace AGVDispatchingSystemEFModel
                 return DateTime.Now.ToString(TimeFormat2);
             }
         }
+
+        /// <summary>
+        /// yyyy-MM-dd HH:mm:ss
+        /// </summary>
         public static string NowTime3
         {
             get
@@ -95,6 +107,20 @@ namespace AGVDispatchingSystemEFModel
                 return DateTime.Now.ToString(TimeFormat4);
             }
         }
+        public static string NowTime5
+        {
+            get
+            {
+                return DateTime.Now.ToString(TimeFormat5);
+            }
+        }
+        public static string NowTime6
+        {
+            get
+            {
+                return DateTime.Now.ToString(TimeFormat6);
+            }
+        }
 
         public static DateTime? RetNowTime(string time)
         {
@@ -107,43 +133,6 @@ namespace AGVDispatchingSystemEFModel
             {
                 return null;
             }
-        }
-
-        public static bool RetNowTime(string time1,string time2)
-        {
-            bool b = false;
-            try
-            {
-                
-                var dt1 = RetNowTime(time1);
-                var dt2 = RetNowTime(time2);
-                var sp=dt2- dt1;
-                var time = (sp?.Days * 24 * 60 * 60 * 60 + sp?.Hours * 60*60 + sp?.Minutes * 60 + sp?.Seconds);
-                b = time > 0;
-                
-            }
-            catch (Exception ex)
-            {
-               
-            }
-            return b;
-        }
-
-        public static int? RetNowTimeInt(string time1, string time2)
-        {
-            int? time = 0;
-            try
-            {
-                var dt1 = RetNowTime(time1);
-                var dt2 = RetNowTime(time2);
-                var sp = dt2 - dt1;
-                time = (sp?.Days * 24 * 60 * 60 * 60 + sp?.Hours * 60 * 60 + sp?.Minutes * 60 + sp?.Seconds);
-            }
-            catch (Exception ex)
-            {
-
-            }
-            return time;
         }
 
         /// <summary>
@@ -183,7 +172,7 @@ namespace AGVDispatchingSystemEFModel
         public static List<int> SplitInt(string str)
         {
             List<int> lists = new List<int>();
-            if (string.IsNullOrEmpty(str)) return lists;
+            if (str == null) return lists;
             string[] strs = str.Split(new char[] { Delimiter }, StringSplitOptions.RemoveEmptyEntries);
             for (int i = 0; i < strs.Length; i++)
             {
@@ -202,7 +191,7 @@ namespace AGVDispatchingSystemEFModel
             if (number == null) return null;
             foreach (var index in number)
             {
-                str += $"{index}{Delimiter}";
+                str += $"{number}{Delimiter}";
             }
             return str;
         }
@@ -213,7 +202,7 @@ namespace AGVDispatchingSystemEFModel
             if (number == null) return null;
             foreach (var index in number)
             {
-                str += $"{index}{Delimiter}";
+                str += $"{number}{Delimiter}";
             }
             return str;
         }

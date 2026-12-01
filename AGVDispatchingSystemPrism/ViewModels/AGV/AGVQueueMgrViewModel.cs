@@ -16,7 +16,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public AGVQueueMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
 
         public override void BtnOne()
@@ -85,7 +85,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 {
                     if (int.TryParse(value, out int result))
                     {
-                        GlobalValues.GetQueueModel().QueryPositionFive(result);
+                        GlobalValues.GetQueueModel().ReleaseAllGroups4Device(result);
                         BtnOne();
                     }
                     else
@@ -110,7 +110,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                     var agvQueueInfo = Lists.FirstOrDefault();
                     if (agvQueueInfo != null)
                     {
-                        GlobalValues.GetQueueModel().QueryPositionFive(agvQueueInfo.groupid, result, false);
+                        GlobalValues.GetQueueModel().Dequeue(result, agvQueueInfo.groupid);
                         BtnOne();
                     }
                     else

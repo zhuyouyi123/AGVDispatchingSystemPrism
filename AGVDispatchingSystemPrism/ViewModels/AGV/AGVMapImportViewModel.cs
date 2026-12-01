@@ -51,7 +51,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
         /// <summary>
         /// 选择文件
         /// </summary>
-        public override void BtnFive()
+        public override void BtnOne()
         {
             lock ("BtnOne")
             {
@@ -171,7 +171,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                         {
                             agvstationinfo.x = station_EF.x;
                             agvstationinfo.y = station_EF.y;
-                            ////注意修改站点前后置站点
+                            ////注意修改站点前后置站点  20260716注释
                             //agvstationinfo.frontsite = station_EF.frontsite;
                             //agvstationinfo.backsite = station_EF.backsite;
                             GlobalValues.GetData().Update<AgvStationInfo>(agvstationinfo);

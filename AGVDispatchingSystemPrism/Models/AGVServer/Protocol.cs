@@ -58,10 +58,8 @@ namespace AGVDispatchingSystemPrism.Models
                     index++;
                     return InitObj();
                 }
-
                 index = 1;
                 return false;
-
             }
             catch (Exception ex)
             {
@@ -118,24 +116,18 @@ namespace AGVDispatchingSystemPrism.Models
                     byteArray.Add(arr[i]);
                 }
                 //仙知预留6个字节位置
-                byteArray.Add(0);
-                byteArray.Add(0);
-                byteArray.Add(0);
-                byteArray.Add(0);
-                byteArray.Add(0);
-                byteArray.Add(0);
+                byteArray.Add(0); byteArray.Add(0); byteArray.Add(0); byteArray.Add(0); byteArray.Add(0); byteArray.Add(0);
                 //数据区
                 byteArray.AddRange(jsonBytes);
                 //发送数据之前先接收一下缓存区里的数据
                 ReceiveBytes();
                 //发送数据
-
                 socket.Send(byteArray.ToArray(), byteArray.ToArray().Length, 0);
                 return DataValidation(number);
             }
             catch (Exception ex)
             {
-                LogClass.Push($"AGVIP-{AGVIP}:{ex.Message}");
+                LogClass.Push($"AGVIP【{AGVIP}】，发送并接收验证数据信息，异常【{ex.Message}】");
                 return false;
             }
         }
@@ -159,7 +151,6 @@ namespace AGVDispatchingSystemPrism.Models
                 len = socket.Receive(prevBytes, prevBytes.Length, SocketFlags.None);
                 var bytes = prevBytes.Take(len).ToArray();//实际接收的字节
                 listByte.AddRange(bytes);
-
             }
             return listByte;
         }
@@ -190,7 +181,9 @@ namespace AGVDispatchingSystemPrism.Models
             string msg = Encoding.ASCII.GetString(listb.ToArray());
             robot_task_gotargetlist_res res = Newtonsoft.Json.JsonConvert.DeserializeObject<robot_task_gotargetlist_res>(msg);
             if (string.IsNullOrEmpty(res.ret_code) || res.ret_code == "0") { return true; }
-            LogClass.Push($"AGVIP-【{AGVIP}】-下发站点出现问题-【{res.ret_code}】-【{res.err_msg}】，AGV网络异常");
+            //LogClass.Push($"AGVIP【{AGVIP}】-下发站点出现问题-【{res.ret_code}】-【{res.err_msg}】，AGV网络异常");
+            LogClass.Push($"AGVIP【{AGVIP}】-控制器反馈编号【{res.ret_code}】-【{res.err_msg}】，AGV网络异常");
+
             return false;
         }
 

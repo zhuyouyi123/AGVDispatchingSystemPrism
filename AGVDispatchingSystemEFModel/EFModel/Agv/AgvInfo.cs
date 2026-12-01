@@ -52,26 +52,6 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public int areatype { get; set; }
         /// <summary>
-        ///AGV弥补高度
-        /// </summary>
-        public int height { get; set; }
-        /// <summary>
-        /// AGV重量
-        /// </summary>
-        public decimal weight { get; set; }
-        /// <summary>
-        /// AGV最大偏移值
-        /// </summary>
-        public int maxdeviation { get; set; }
-        /// <summary>
-        /// AGV中心纠偏值
-        /// </summary>
-        public int middeviation { get; set; }
-        /// <summary>
-        /// 是否使用地图高度
-        /// </summary>
-        public bool ismapheight { get; set; }
-        /// <summary>
         /// 是否启用
         /// </summary>
         public bool isenable { get; set; } = true;

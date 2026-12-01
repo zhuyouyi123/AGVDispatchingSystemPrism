@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace AGVDispatchingSystemPrism.ViewModels
 {
@@ -17,7 +18,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public TaskMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
 
         /// <summary>
@@ -42,6 +43,10 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 }
             }
         }
+
+        /// <summary>
+        /// 任务删除
+        /// </summary>
         public override void BtnFour()
         {
 
@@ -49,33 +54,36 @@ namespace AGVDispatchingSystemPrism.ViewModels
             {
                 try
                 {
-                    if (!GlobalValues.RollEntity.datadeletemanagement) { GrowlModel.Warning("当前用户没有删除数据权限！"); return; }//20240528
+                    // 1. 删除验证
+                    if (!GlobalValues.RollEntity.datadeletemanagement) { GrowlModel.Warning("当前用户没有删除数据权限！"); return; }
                     if (List == null) { GrowlModel.Warning("请先选择删除的数据再点击删除按钮！"); return; }
-                   
-                    bool b = GlobalValues.GetTaskProcessModel().DeleteState(List);
-                    if (b) GrowlModel.Success($"删除数据成功！");
-                    else GrowlModel.Error($"删除数据失败！");
-                    BtnOne();
+
+                    // 2. 构造弹窗参数
+                    var dialogParams = new DialogParameters
+                    {
+                        { "PromptText", "删除后将无法恢复，请确认是否删除？" },
+                        { "Title", "消息提示" }
+                    };
+
+                    // 3. 调用提示弹窗
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        dialogService.ShowDialog("PopUpDialog", dialogParams, result =>
+                        {
+                            if (result.Result == ButtonResult.OK)
+                            {
+                                bool b = GlobalValues.GetTaskProcessModel().DeleteState(List);
+                                if (b) GrowlModel.Success($"删除数据成功！");
+                                else GrowlModel.Error($"删除数据失败！");
+                                BtnOne();
+                            }
+                        });
+                    });
                 }
                 catch (Exception ex)
                 {
                     GrowlModel.Error($"删除数据报错：{ex.Message}!");
                 }
-            }
-           
-        }
-        public override void BtnThree()
-        {
-            try
-            {
-                DialogParameters keys = new DialogParameters();
-                dialogService.ShowDialog("TaskDialog", keys, callback =>
-                {
-                });
-            }
-            catch (Exception ex)
-            {
-                GrowlModel.Error($"打开数据报错：{ex.Message}!");
             }
         }
     }

@@ -70,13 +70,9 @@ namespace AGVDispatchingSystemEFModel
         /// </summary>
         public bool isheartbeat { get; set; }
         /// <summary>
-        /// 心跳值1
+        /// 心跳值
         /// </summary>
-        public string hearvalue1 { get; set; }
-        /// <summary>
-        /// 心跳值2
-        /// </summary>
-        public string hearvalue2 { get; set; }
+        public string hearvalue { get; set; }
         /// <summary>
         /// 提示信息
         /// </summary>

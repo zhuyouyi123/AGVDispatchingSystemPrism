@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using static MCProtocol.Mitsubishi;
 
-namespace AGVDispatchingSystemPrism.Models
+namespace AGVDispatchingSystemPrism.Model
 {
     public class PLCSMCServer : PLCParentServer
     {
@@ -19,11 +19,11 @@ namespace AGVDispatchingSystemPrism.Models
 
         }
 
-        public override bool? ReadValue(HardwarePointInfo item, object value, out object result)
+        public override bool ReadValue(HardwarePointInfo item, object value, out object result)
         {
             lock (lockobj)
             {
-                bool? b = null;
+                bool b = false;
                 result = null;
                 try
                 {
@@ -32,22 +32,12 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         Close();
                         result = "进行尝试重连！";
-                        var b1 = IsPing();
-                        if (!b1) return b;
                         mcProtocolTcp = new McProtocolTcp(hardwarePLCInfo.plcip, hardwarePLCInfo.plcport, (McFrame)hardwarePLCInfo.mctype);
                         mcProtocolTcp.Open().GetAwaiter().GetResult();
                         return b;
                     }
                     int[] oData = new int[item.length];
-                    byte[] bs = null;
-                    if(string.IsNullOrEmpty(item.spoint))
-                    {
-                        bs = mcProtocolTcp.ReadDeviceBlock((PlcDeviceType)item.mcarea, item.point, item.length, oData).GetAwaiter().GetResult();
-                    }
-                    else
-                    {
-                        bs = mcProtocolTcp.ReadDeviceBlock(item.spoint, item.length, oData).GetAwaiter().GetResult();
-                    }
+                    var bs = mcProtocolTcp.ReadDeviceBlock((PlcDeviceType)item.mcarea, item.point, item.length, oData).GetAwaiter().GetResult();
                     switch (item.datatype)
                     {
                         case (int)PLCDataType.One:
@@ -57,13 +47,13 @@ namespace AGVDispatchingSystemPrism.Models
                             result = ByteConvertString(bs);
                             break;
                         case (int)PLCDataType.Three:
-                            result = oData[0];
+                            result = bs[0];
                             break;
                         case (int)PLCDataType.Four:
                             result = oData[item.bitpoint] > 0;
                             break;
                         case (int)PLCDataType.Five:
-                            var readvalue = mcProtocolTcp.GetBitDevice((PlcDeviceType)item.mcarea, item.point, item.length, oData).GetAwaiter().GetResult();
+                            mcProtocolTcp.GetBitDevice((PlcDeviceType)item.mcarea, item.point, item.length, oData).GetAwaiter().GetResult();
                             result = oData[0] == 1;
                             break;
                         default:
@@ -87,7 +77,7 @@ namespace AGVDispatchingSystemPrism.Models
         {
             return mcProtocolTcp?.Connected == true ? true : false;
         }
-        public override void Close()
+        public override async void Close()
         {
             try
             {
@@ -112,8 +102,6 @@ namespace AGVDispatchingSystemPrism.Models
                     {
                         Close();
                         LogClass.Push($"进行尝试重连！");
-                        var b1 = IsPing();
-                        if (!b1) return ;
                         mcProtocolTcp = new McProtocolTcp(hardwarePLCInfo.plcip, hardwarePLCInfo.plcport, (McFrame)hardwarePLCInfo.mctype);
                         mcProtocolTcp.Open().GetAwaiter().GetResult();
                         return;

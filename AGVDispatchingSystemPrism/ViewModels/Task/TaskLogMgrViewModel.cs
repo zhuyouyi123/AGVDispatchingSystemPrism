@@ -15,7 +15,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
     {
         public TaskLogMgrViewModel(IRegionManager regionManager, IDialogService dialogService) : base(regionManager, dialogService)
         {
-           
+            BtnOne();
         }
 
         public override void BtnOne()
@@ -44,7 +44,7 @@ namespace AGVDispatchingSystemPrism.ViewModels
                 try
                 {
                     Lists.Clear();
-                    var querylists = GlobalValues.GetData().Query<TaskLogInfo>(x => x.taskid.Contains(value));
+                    var querylists = GlobalValues.GetData().Query<TaskLogInfo>(x => x.taskid.Contains(value)).OrderByDescending(x=>x.id);
                     Lists.AddRange(querylists);
                     GrowlModel.Success($"模糊查询-{value}成功！");
                 }

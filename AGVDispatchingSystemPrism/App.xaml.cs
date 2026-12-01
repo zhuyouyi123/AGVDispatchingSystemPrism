@@ -1,4 +1,4 @@
-using AGVDispatchingSystemPrism.Common;
+﻿using AGVDispatchingSystemPrism.Common;
 using AGVDispatchingSystemPrism.Views;
 using Newtonsoft.Json;
 using Prism.DryIoc;
@@ -100,10 +100,6 @@ namespace AGVDispatchingSystemPrism
             containerRegistry.RegisterForNavigation<AgvAlarmRecordMgrView>();
 
 
-            containerRegistry.RegisterDialog<AGVLocationDialog>();
-            containerRegistry.RegisterDialog<TaskDialog>();
-            containerRegistry.RegisterDialog<TaskTypeDialog>();
-            containerRegistry.RegisterDialog<EncryptionDialog>();
             containerRegistry.RegisterDialog<LoginDialog>();
             containerRegistry.RegisterDialog<HardwarePointDialog>();
             containerRegistry.RegisterDialog<SysRollDialog>();

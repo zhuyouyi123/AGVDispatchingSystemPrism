@@ -47,10 +47,15 @@ namespace AGVDispatchingSystemEFModel
         /// 是否要到位
         /// </summary>
         public bool isplace3 { get; set; } = true;
+
+
+
         /// <summary>
-        /// 放料点前置站点前执行动作
+        /// 室外agv满托中转站点执行动作
         /// </summary>
         public string putforntforntaction { get; set; }
+
+
         /// <summary>
         /// 放料点前置站点执行动作
         /// </summary>

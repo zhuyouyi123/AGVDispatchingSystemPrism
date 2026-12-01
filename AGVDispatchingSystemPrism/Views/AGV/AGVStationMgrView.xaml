@@ -48,7 +48,7 @@
                         Content="{materialDesign:PackIcon Kind=ArchiveRemoveOutline,Size=24}"
                         Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type FrameworkElement}}, Path=(TextElement.Foreground)}"
                         Style="{StaticResource MaterialDesignToolButton}"
-                        ToolTip="删除" Visibility="Visible"/>
+                        ToolTip="删除" Visibility="Collapsed"/>
                 <hc:SearchBar Margin="16,0,0,0" Width="300" hc:InfoElement.Placeholder="请输入要搜索的站点" Command="{Binding BtnElevenCommand}" 
                               CommandParameter="{Binding Text, RelativeSource={RelativeSource Self}}" 
                               FontSize="20" FontWeight="Bold" Style="{StaticResource SearchBarExtend}" Background="Transparent" Foreground="White"/>
@@ -79,15 +79,17 @@
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding station,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="站点" IsReadOnly="True"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding x,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="横坐标" IsReadOnly="True"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding y,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="纵坐标" IsReadOnly="True"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding frontfrontsite,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="前前置站点"/>
+                <!--<DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding frontfrontsite,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="(拔轴)前前置站点"/>-->
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding frontsite,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="前置站点"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding backsite,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="后置站点"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding finalsite,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="最终站点"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding groups,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="站点组"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding actions,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="站点动作"/>
-                <DataGridCheckBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isplace,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="到位"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availableint1,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="可用字段1-int"/>
-                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availableint2,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="可用字段2-int"/>
+                <!--<DataGridCheckBoxColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding isplace,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="到位"/>-->
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availableint1,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="中转站点1"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availableint2,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="中转站点2"/>
+                <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availableint3,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="中转站点3"/>
+
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availablestring1,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="可用字段3-string"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availablestring2,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="避让点"/>
                 <DataGridTextColumn CellStyle="{StaticResource CellStyle}"  HeaderStyle="{StaticResource HeaderStyle}" Width="*" Binding="{Binding availablestring3,UpdateSourceTrigger=PropertyChanged}" CanUserResize="True" Header="预留"/>

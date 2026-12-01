@@ -10,13 +10,6 @@ namespace AGVDispatchingSystemEFModel
 {
     public class EFCoreContext : DbContext
     {
-        // 数据库已存在且结构固定（由外部管理），禁用 EF 的初始化与模型一致性检查，
-        // 避免 "The model backing the context has changed since the database was created" 错误。
-        static EFCoreContext()
-        {
-            Database.SetInitializer<EFCoreContext>(null);
-        }
-
         public EFCoreContext() : base("name=AGVEFDbModel")
         {
         }

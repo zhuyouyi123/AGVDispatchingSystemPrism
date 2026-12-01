@@ -1,4 +1,5 @@
 using AGVDispatchingSystemEFModel;
+using AGVDispatchingSystemPrism.Model;
 using AGVDispatchingSystemPrism.Models;
 using Newtonsoft.Json;
 using S7.Net;
@@ -11,6 +12,7 @@ using System.Reflection;
 using System.Runtime.Remoting.Metadata.W3cXsd2001;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace AGVDispatchingSystemPrism.Common
 {
@@ -18,54 +20,10 @@ namespace AGVDispatchingSystemPrism.Common
     {
         public static readonly string HomeViewRegionName = "HomeView";
 
-        public static bool IsTimeOut(DateTime? startime, int second, out int times)
-        {
-            bool b = false;
-            if (startime == null)
-            {
-                b = true;
-                times = int.MaxValue;
-            }
-            else
-            {
-                TimeSpan timeSpan = DateTime.Now - (DateTime)startime;
-                times = (timeSpan.Hours * 60 * 60 + timeSpan.Minutes * 60 + timeSpan.Seconds);
-                b = times >= second;
-            }
-            return b;
-        }
-
-        #region 系统数据
-        private static object eflockobj = new object();
-        private static EFServiceBase efServiceBase { get; set; }
-        public static EFServiceBase GetData()
-        {
-            lock (eflockobj)
-            {
-                return efServiceBase ?? (efServiceBase = new EFServiceBase());
-            }
-        }
-
-        private static ExportCsv exportCsv;
-        public static ExportCsv GetExportCsv()
-        {
-            return exportCsv ?? (exportCsv = new ExportCsv());
-        }
-
-        private static object settinglockobj = new object();
-        private static SettingPara settingPara { get; set; }
-        public static SettingPara GetSetting()
-        {
-            lock (settinglockobj)
-            {
-                return settingPara ?? (settingPara = SettingPara.LoadSetting());
-            }
-        }
-
         /// <summary>
-        /// 地图当前绘制范围（画布坐标），首页用它做缩放/居中；未绘制时为 Empty
+        /// 首页地图实际占用的范围（由 MAPView 绘制时写入），HomeView 用它做自动定位
         /// </summary>
-        public static System.Windows.Rect MapRect { get; set; } = System.Windows.Rect.Empty;
+        public static Rect MapRect { get; set; } = Rect.Empty;
 
         /// <summary>
         /// 地图坐标 -> 画布坐标。
@@ -81,28 +39,57 @@ namespace AGVDispatchingSystemPrism.Common
             canvasY = (setting.OffsetY - y) * proportion + height;
         }
 
+        public static bool IsTimeOut(DateTime startime,int second,out int times)
+        {
+            TimeSpan timeSpan = DateTime.Now - startime;
+            times = timeSpan.Minutes * 60 + timeSpan.Seconds;
+            bool b = times >= second;
+            return b;
+        }
+
+        #region 系统数据
+        private static object eflockobj = new object();
+        private static EFServiceBase efServiceBase { get; set; }
+        public static EFServiceBase GetData()
+        {
+            lock (eflockobj)
+            {
+                return efServiceBase ?? (efServiceBase = new EFServiceBase());
+            }
+        }
+
+        private static object settinglockobj = new object();
+        private static SettingPara settingPara { get; set; }
+        public static SettingPara GetSetting()
+        {
+            lock (settinglockobj)
+            {
+                return settingPara ?? (settingPara = SettingPara.LoadSetting());
+            }
+        }
+
         private static string tasklockobj = "tasklockobj";
         public static TaskProcessModel taskProcessModel { get; set; }
         public static TaskProcessModel GetTaskProcessModel()
         {
             lock (tasklockobj)
             {
-                return taskProcessModel ?? (taskProcessModel = new TaskProcessModel());
+                return taskProcessModel ?? (taskProcessModel =new TaskProcessModel());
             }
         }
 
-        public static AGVQueueModel queueModel { get; set; }
-        public static AGVQueueModel GetQueueModel()
+        public static QueueModel queueModel { get; set; }
+        public static QueueModel GetQueueModel()
         {
-            return queueModel ?? (queueModel = new AGVQueueModel());
+            return queueModel ?? (queueModel = new QueueModel());
         }
         private static string netlock = "netlock";
-        private static AGVStationNetwork agvstationNetwork { get; set; }
-        public static AGVStationNetwork GetStationNetwork()
+        private static StationNetwork stationNetwork { get; set; }
+        public static StationNetwork GetStationNetwork()
         {
             lock (netlock)
             {
-                return agvstationNetwork ?? (agvstationNetwork = new AGVStationNetwork());
+                return stationNetwork ?? (stationNetwork = new StationNetwork());
             }
         }
 
@@ -114,6 +101,30 @@ namespace AGVDispatchingSystemPrism.Common
             {
                 return interfaceUseClass ?? (interfaceUseClass = new InterfaceUseClass());
             }
+        }
+
+        public static bool TaskLogUpload(string url, TaskLogClass taskLogClass, ref string message)
+        {
+            bool b = false;
+            string value = JsonConvert.SerializeObject(taskLogClass);
+            b = GetInterfaceUseClass().WritePost(url, value, ref message);
+            return b;
+        }
+
+        public static bool ApplyEnterUpload(string url, ApplyEnterClass applyEnterClass, ref string message)
+        {
+            bool b = false;
+            string value = JsonConvert.SerializeObject(applyEnterClass);
+            b = GetInterfaceUseClass().WritePost(url, value, ref message);
+            return b;
+        }
+
+        public static bool TaskCompleteUpload(string url, TaskCompleteClass taskCompleteClass, ref string message)
+        {
+            bool b = false;
+            string value = JsonConvert.SerializeObject(taskCompleteClass);
+            b = GetInterfaceUseClass().WritePost(url, value, ref message);
+            return b;
         }
 
         private static List<AgvStationInfo> agvStationInfos { get; set; }
@@ -186,14 +197,6 @@ namespace AGVDispatchingSystemPrism.Common
         /// </summary>
         public static List<Val_Des> DataTypes { get; set; } = GetVal_Dess<DataType>(true);
         /// <summary>
-        /// 请求来源
-        /// </summary>
-        public static List<Val_Des> WMSReqSources { get; set; } = GetVal_Dess<WMSReqSource>(true);
-        /// <summary>
-        /// 库区
-        /// </summary>
-        public static List<Val_Des> WMSWareHouses { get; set; } = GetVal_Dess<WMSWareHouse>(true);
-        /// <summary>
         /// PLC名称
         /// </summary>
         public static List<Val_Des> PLCDevids { get; set; } = new List<Val_Des>();
@@ -260,11 +263,23 @@ namespace AGVDispatchingSystemPrism.Common
         /// <summary>
         /// 自动刷新类型
         /// </summary>
-        public static List<Val_Des> AutomaticTypeEnumList { get; set; } = GetVal_Dess<AutomaticTypeEnum>(true);
+        public static List<Val_Des> AutomaticTypeEnumList { get; set; } = GetVal_Dess<AutomaticTypeEnum>();
+        /// <summary>
+        /// 自动刷新类型2 20250904
+        /// </summary>
+        //public static List<Val_Des> ActionTypeTwoEnumList { get; set; } = GetVal_Dess<ActionTypeTwoEnum>();
         /// <summary>
         /// 物料类型
         /// </summary>
         public static List<Val_Des> MaterialTypeEnumList { get; set; } = GetVal_Dess<MaterialTypeEnum>();
+        /// <summary>
+        /// 库位名称
+        /// </summary>
+        public static List<Val_Des> LocationNameEnumist { get; set; } = GetVal_Dess<LocationNameEnum>();
+        /// <summary>
+        ///任务状态类型
+        /// </summary>
+        public static List<Val_Des> TaskStatusEnumList { get; set; } = GetVal_Dess<TaskStatusEnum>();
         #endregion
 
         /// <summary>
@@ -274,11 +289,12 @@ namespace AGVDispatchingSystemPrism.Common
         /// <summary>
         /// 登录用户的信息
         /// </summary>
-        public static SysUserInfo UserInfo { get; set; } = new SysUserInfo();
+        public static SysUserInfo UserInfo { get; set; }=new SysUserInfo();
         /// <summary>
         /// 权限信息
         /// </summary>
         public static SysRollInfo RollEntity { get; set; } = new SysRollInfo();
+
 
 
         public static List<Val_Des> GetVal_Dess<T>(bool addEm = false)
@@ -323,7 +339,7 @@ namespace AGVDispatchingSystemPrism.Common
             bool b = false;
             if (string.IsNullOrEmpty(agvLocationInfo.points)) return b;
             var ps = GetPoints(agvLocationInfo);
-            if (ps == null) return b;
+            if(ps == null) return b;
             bool? resultb = ProcessPoint(ps[0], ReadOrWriteType.Read, value, out object result);
             b = resultb == true;
             return b;
@@ -331,20 +347,20 @@ namespace AGVDispatchingSystemPrism.Common
 
         public static List<int> GetPoints(AgvLocationInfo agvLocationInfo)
         {
-            List<int> lists = null;
+            List<int> lists= null;
             var ps = StringProcess.SplitInt(agvLocationInfo.points);
-            if (ps.Count >= agvLocationInfo.pointscount && ps.Count > 0)
+            if (ps.Count >= agvLocationInfo.pointscount)
             {
                 lists = ps;
             }
             return lists;
         }
 
-        public static void CacheRemark(AgvLocationInfo agvLocationInfo, string remark)
+        public static void CacheMsg(AgvLocationInfo agvLocationInfo, string msg)
         {
-            if (agvLocationInfo.remark == remark) return;
-            agvLocationInfo.remark = remark;
-            GetData().UpdateEntityField(agvLocationInfo, "remark");
+            if (agvLocationInfo.msg == msg) return;
+            agvLocationInfo.msg= msg;
+            GetData().UpdateEntityField(agvLocationInfo, "msg");
         }
 
         public static void TaskRemark(TaskInfo task, string remark)
@@ -354,11 +370,11 @@ namespace AGVDispatchingSystemPrism.Common
             GetData().UpdateEntityField(task, "remark");
         }
 
-        public static bool? ProcessPoint(int pointid, ReadOrWriteType readorwritetype, object ovalue, out object retvalue)
+        public static bool ProcessPoint(int pointid, ReadOrWriteType readorwritetype, object ovalue, out object retvalue)
         {
-            bool? b = null;
+            bool b = false;
             retvalue = null;
-            var hardwarepointinfo = GlobalValues.GetData().FirstOrDefault<HardwarePointInfo>(x => x.id == pointid);
+            var hardwarepointinfo = GlobalValues.GetData().FirstOrDefault<HardwarePointInfo>(x => x.id == pointid &&x.isenable);
             if (hardwarepointinfo == null)
             {
                 return b;

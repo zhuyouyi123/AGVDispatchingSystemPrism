@@ -1,5 +1,6 @@
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
+using AGVDispatchingSystemPrism.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;

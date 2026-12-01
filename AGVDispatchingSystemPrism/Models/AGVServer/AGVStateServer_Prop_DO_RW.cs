@@ -1,20 +1,23 @@
+using System.Net.Sockets;
+using System.Web.Compilation;
 using AGVDispatchingSystemEFModel;
 using AGVDispatchingSystemPrism.Common;
+using System.Text;
 
 namespace AGVDispatchingSystemPrism.Models
 {
     public partial class AGVStateServer
     {
-        /// <summary>
-        /// 设置Do1 高电平为true 地牛货叉顶起
-        /// </summary>
+        private TcpClient client;
+        private string currentIp;
+ 
         public bool HighlevelDo1()
         {
             try
             {
                 return ModbusPine.WriteSingleCoil(GlobalValues.GetSetting().Do1Point, true);
             }
-            catch (System.Exception ex)
+            catch(System.Exception ex)
             {
                 return false;
             }
@@ -58,7 +61,7 @@ namespace AGVDispatchingSystemPrism.Models
             }
             catch (System.Exception ex)
             {
-
+             
             }
         }
         /// <summary>
@@ -72,7 +75,7 @@ namespace AGVDispatchingSystemPrism.Models
             }
             catch (System.Exception ex)
             {
-
+              
             }
         }
         /// <summary>
@@ -90,17 +93,79 @@ namespace AGVDispatchingSystemPrism.Models
             }
         }
 
+  
+ 
+
         /// <summary>
-        /// 举升高度
+        /// agv滚筒运动
+        /// </summary>
+        public bool di126(ushort[] value)
+        {
+            try
+            {
+                return ModbusPine.WriteUshort(GlobalValues.GetSetting().di126, value);
+              
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
+        }
+ 
+ 
+  
+        /// <summary>
+        /// 可以进料
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        public bool ReadyOnly120()
+        {
+            try
+            {
+                var bArr_WR = ModbusPine.master.ReadCoils(slaveID, GlobalValues.GetSetting().ReadyOnly120, 1);
+                bool b = bArr_WR[0];
+                return b;
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
+        }
+     
+        /// <summary>
+        /// 进料完成
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        public bool ReadyOnly122()
+        {
+            try
+            {
+                var bArr_WR = ModbusPine.master.ReadCoils(slaveID, GlobalValues.GetSetting().ReadyOnly122, 1);
+                bool b = bArr_WR[0];
+                return b;
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
+        }
+     
+    
+  
+    
+
+
+        /// <summary>
+        /// 举升高度-只针对华美 
         /// </summary>
         public float ForkHeight_Set
         {
-            set => ModbusPine.WriteFloat01(12, new float[] { value, });
-        }
+            //set => ModbusPine.WriteFloat01(12, new float[] { value, });//叉齿高度下发点位
 
-        public float ForkJHeight_Set
-        {
-            set => ModbusPine.WriteUshort(52, new ushort[] { (ushort)value });
+            set => ModbusPine.WriteUshort(52, new ushort[] { (ushort)value });//背负车高度下发点位
+
         }
         /// <summary>
         /// 牵引放料
@@ -116,75 +181,14 @@ namespace AGVDispatchingSystemPrism.Models
         {
             set => ModbusPine.WriteUshort(53, new ushort[] { (ushort)value });
         }
+
         /// <summary>
-        /// 举升取料
+        /// 下发背负车高度
         /// </summary>
-        public AGVTriggerEnum Jacking_RiseCmd
+        public float LiftAGVHeight_Set
         {
-            set => ModbusPine.WriteUshort(49, new ushort[] { (ushort)value });
-        }
-        /// <summary>
-        /// 举升放料
-        /// </summary>
-        public AGVTriggerEnum Jacking_DownCmd
-        {
-            set => ModbusPine.WriteUshort(50, new ushort[] { (ushort)value });
-        }
-        /// <summary>
-        /// 关闭Do7
-        /// </summary>
-        public bool CloseDo7()
-        {
-            try
-            {
-                return ModbusPine.WriteSingleCoil(26, true);
-            }
-            catch (System.Exception ex)
-            {
-                return false;
-            }
-        }
-        /// <summary>
-        /// 打开Do7
-        /// </summary>
-        public bool OpenDo7()
-        {
-            try
-            {
-                return ModbusPine.WriteSingleCoil(66, true);
-            }
-            catch (System.Exception ex)
-            {
-                return false;
-            }
-        }
-        /// <summary>
-        /// 关闭Do8
-        /// </summary>
-        public bool CloseDo8()
-        {
-            try
-            {
-                return ModbusPine.WriteSingleCoil(27, true);
-            }
-            catch (System.Exception ex)
-            {
-                return false;
-            }
-        }
-        /// <summary>
-        /// 打开Do8
-        /// </summary>
-        public bool OpenDo8()
-        {
-            try
-            {
-                return ModbusPine.WriteSingleCoil(67, true);
-            }
-            catch (System.Exception ex)
-            {
-                return false;
-            }
+            set => ModbusPine.WriteUshort(52, new ushort[] { (ushort)value });//背负车高度下发点位
+
         }
     }
 }
